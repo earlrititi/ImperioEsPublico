@@ -18,7 +18,8 @@ globalThis.fetch=async(input,options)=>{
   if(u.pathname==="/rest/v1/rpc/consume_rate_limit")return json(true);
   if(u.pathname==="/auth/v1/user")return json({...user,email_confirmed_at:verified?user.email_confirmed_at:null});
   if(u.pathname==="/rest/v1/rpc/get_account_email_preference")return json({active,verified,blocked,updatedAt:null});
-  if(u.pathname==="/rest/v1/rpc/set_account_email_preference"){
+  if(u.pathname==="/rest/v1/rpc/set_account_email_preference" || u.pathname==="/rest/v1/rpc/set_notice_email_preference"){
+    if(u.pathname.endsWith("set_notice_email_preference")) assert.equal(body.p_email,user.email);
     if(blocked&&body.p_accepted)return json({message:"EMAIL_BLOCKED"},400);
     active=body.p_accepted;return json({active,verified,blocked,updatedAt:new Date().toISOString()});
   }
@@ -28,8 +29,9 @@ globalThis.fetch=async(input,options)=>{
   throw Error(`Unexpected fixture ${u.pathname}`);
 };
 const {default:app}=await import("../.vercel/output/functions/_render.func/dist/server/entry.mjs");
-async function post(body,cookies=cookie,origin="https://imperioes.com"){
-  return app.fetch(new Request("https://imperioes.com/api/account/email-preference",{method:"POST",headers:{cookie:cookies,Origin:origin},body:new URLSearchParams(body)}));
+async function post(body,cookies=cookie,origin="https://imperioes.com",notice=false){
+  const endpoint="https://imperioes.com/api/account/email-preference"+(notice?"?source=notice":"");
+  return app.fetch(new Request(endpoint,{method:"POST",headers:{cookie:cookies,Origin:origin},body:new URLSearchParams(body)}));
 }
 let r=await post({enabled:"yes",user_id:"forged",email:"someone@example.invalid"});assert.equal(r.status,303);assert.match(r.headers.get("location"),/comunicaciones=on/);assert.equal(r.headers.get("cache-control"),"private, no-store");
 const choice=calls.find(c=>c.path.endsWith("set_account_email_preference")).body;assert.equal(choice.p_user,user.id);assert.equal(choice.p_accepted,true);assert.ok(choice.p_copy.includes("ofertas"));assert.equal(choice.p_copy_version,"2026-10-21");
@@ -46,6 +48,32 @@ assert.ok(html.includes("Recibir el PDF"));assert.ok(html.includes("Solo descarg
 assert.match(html,/<input type="checkbox" name="marketingConsent"/);assert.doesNotMatch(html,/<input[^>]*name="marketingConsent"[^>]*(?:checked|required)/);
 const second=await(await app.fetch(new Request("https://imperioes.com/newsletter"))).text();assert.notEqual(html.match(/name="requestId" value="([^"]+)/)?.[1],second.match(/name="requestId" value="([^"]+)/)?.[1]);
 const account=await app.fetch(new Request("https://imperioes.com/cuenta",{headers:{cookie}}));assert.equal(account.status,200);assert.match(await account.text(),/aria-checked="false"/);
+const getNoticeAccount=async (cookies="")=>app.fetch(new Request("https://imperioes.com/api/account/email-preference",{headers:{cookie:cookies}}));
+assert.deepEqual(await (await getNoticeAccount()).json(),{account:null});
+const noticeAccount=await getNoticeAccount(cookie);
+assert.equal(noticeAccount.headers.get("cache-control"),"private, no-store");
+assert.deepEqual(await noticeAccount.json(),{account:{email:user.email,active:false,blocked:false}});
+const noticeWrites=()=>calls.filter(c=>c.path.endsWith("set_notice_email_preference"));
+for (const [email,cookies,origin] of [[user.email,"","https://imperioes.com"],["other@example.invalid",cookie,"https://imperioes.com"],[user.email,cookie,"https://evil.invalid"]]) {
+  r=await post({email,enabled:"yes"},cookies,origin,true);
+  assert.ok([403,409].includes(r.status));
+}
+assert.equal(noticeWrites().length,0);
+for (const enabled of ["yes","no"]) {
+  r=await post({email:user.email,enabled},cookie,"https://imperioes.com",true);
+  assert.equal(r.status,200);
+  assert.equal((await r.json()).active,enabled==="yes");
+  const evidence=noticeWrites().at(-1).body;
+  assert.equal(evidence.p_user,user.id);
+  assert.equal(evidence.p_email,user.email);
+  assert.equal(evidence.p_accepted,enabled==="yes");
+  assert.match(evidence.p_copy,/dirección verificada/);
+}
+blocked=true;
+r=await post({email:user.email,enabled:"yes"},cookie,"https://imperioes.com",true);
+assert.equal(r.status,409);
+assert.equal(active,false);
+blocked=false;
 console.log("Compiled email preferences: verified server identity, CSRF, native POST, withdrawal/reactivation, failure states, no-JS newsletter, unique request IDs and account switch passed. No real network, email or payment.");
 
 if(process.argv.includes("--serve")){

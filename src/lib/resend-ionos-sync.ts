@@ -4,6 +4,10 @@ import { UUID } from "./reservation-validation";
 import { archiveResendMessage } from "./resend-ionos-imap";
 import { fetchResendArchiveMessage } from "./resend-ionos-message";
 
+// Resend uses UUIDv7; the reservation validator intentionally accepts older
+// versions only and must not be reused for provider IDs or pagination cursors.
+const RESEND_UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
+
 export type ArchiveDirection = "sent" | "received";
 export type ArchiveJob = { id: string; claim_id: string; provider_id: string; direction: ArchiveDirection };
 type ArchiveRuntime = { enabled: boolean; sent_cursor: string | null; received_cursor: string | null };
@@ -91,7 +95,7 @@ export function createResendIonosSync(dependencies: Dependencies = {}) {
       return (dependencies.fetch ?? fetch)(input, { ...init, signal: init?.signal ? AbortSignal.any([init.signal, signal]) : signal });
     };
     const page = async (direction: ArchiveDirection, cursor: string | null) => {
-      if (cursor !== null && !UUID.test(cursor)) throw Error("IONOS_ARCHIVE_INVALID_CURSOR");
+      if (cursor !== null && !RESEND_UUID.test(cursor)) throw Error("IONOS_ARCHIVE_INVALID_CURSOR");
       const path = direction === "sent" ? "/emails" : "/emails/receiving";
       const url = new URL(path, "https://api.resend.com");
       url.searchParams.set("limit", "100");
@@ -105,7 +109,7 @@ export function createResendIonosSync(dependencies: Dependencies = {}) {
       if (!response.ok) throw Error("RESEND_PROVIDER_UNAVAILABLE");
       const payload = await response.json();
       if (!Array.isArray(payload.data) || payload.data.length > 100 || typeof payload.has_more !== "boolean" ||
-        payload.data.some((item: unknown) => !item || typeof item !== "object" || !("id" in item) || typeof item.id !== "string" || !UUID.test(item.id)) ||
+        payload.data.some((item: unknown) => !item || typeof item !== "object" || !("id" in item) || typeof item.id !== "string" || !RESEND_UUID.test(item.id)) ||
         (payload.has_more && payload.data.length === 0)) throw Error("RESEND_MESSAGE_INVALID");
       const ids = payload.data.map((item: { id: string }) => item.id) as string[];
       return { ids, next: payload.has_more ? ids.at(-1)! : null };
@@ -128,7 +132,7 @@ export function createResendIonosSync(dependencies: Dependencies = {}) {
     for (let index = 0; index < limit && now() + 15000 < deadline; index++) {
       const job = await store.claim();
       if (!job) break;
-      if (!UUID.test(job.id) || !UUID.test(job.claim_id) || !UUID.test(job.provider_id) || !["sent", "received"].includes(job.direction))
+      if (!UUID.test(job.id) || !UUID.test(job.claim_id) || !RESEND_UUID.test(job.provider_id) || !["sent", "received"].includes(job.direction))
         throw Error("IONOS_ARCHIVE_INVALID_CLAIM");
       try {
         const message = await (dependencies.message ?? fetchResendArchiveMessage)({ apiKey, direction: job.direction, providerId: job.provider_id }, { fetch: providerFetch });

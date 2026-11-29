@@ -78,6 +78,21 @@ test("new mail is discovered while an older historical page continues, without s
   assert.equal(f.requests[1].searchParams.get("after"), older);
 });
 
+test("Resend UUIDv7 IDs are valid for discovery, historical cursors and copy claims", async () => {
+  const f = fixture();
+  const providerId = "01a22309-928d-75f4-a26c-8f7c848f06a0";
+  f.runtime.sent_cursor = providerId;
+  f.jobs[0] = { ...job, provider_id: providerId };
+  f.dependencies.fetch = (async input => {
+    const url = new URL(input instanceof Request ? input.url : String(input));
+    return Response.json({ data: url.pathname === "/emails" ? [{ id: providerId }] : [], has_more: false });
+  }) as typeof fetch;
+  const result = await createResendIonosSync(f.dependencies)();
+  assert.equal(result.copied, 1);
+  assert.deepEqual(result.discoveryErrors, []);
+  assert.equal(f.completions.length, 1);
+});
+
 test("expired discovery cursor resets safely and never treats a missing page as copied mail", async () => {
   const f = fixture();
   f.jobs.length = 0;

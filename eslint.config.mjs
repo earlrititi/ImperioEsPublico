@@ -15,7 +15,7 @@ export default [{
     'src/lib/article-media.ts','src/lib/admin-article-editor.ts','src/pages/media/articles/*.ts','tests/article-media.test.ts',
     'src/components/Services.jsx','tests/service-card-visibility.test.ts',
     'src/lib/email-automations.ts','src/lib/automation-worker.ts','src/pages/api/marketing-maintenance.ts','src/pages/api/marketing/activity.ts','tests/email-automations.test.ts','tests/automation-worker.test.ts','src/lib/mail-delivery.ts','tests/mail-delivery.test.ts','tests/lead-magnet.test.ts',
-    'src/lib/funnel*.ts','src/lib/email-funnel*.ts','src/lib/resend-webhook.ts','src/pages/api/funnel.ts','src/pages/api/manifesto.php.ts','src/pages/api/contact.ts','scripts/verify-contact.mjs','tests/funnel.test.ts','tests/email-funnel.test.ts','tests/resend-webhook.test.ts',
+    'src/lib/funnel*.ts','src/lib/email-funnel*.ts','src/lib/resend-webhook.ts','src/pages/api/funnel.ts','src/pages/api/manifesto.php.ts','src/pages/api/contact.ts','scripts/verify-contact.mjs','tests/funnel.test.ts','tests/email-funnel*.test.ts','tests/resend-webhook.test.ts',
     'src/components/admin/**/*.{ts,tsx}','src/pages/api/admin/**/*.ts','src/pages/api/resend-webhook.ts','src/pages/api/newsletter-unsubscribe.ts','src/pages/api/interactions.ts','tests/admin-*.test.ts','tests/subscription-checkout.test.ts',
     'src/lib/meta-catalog.ts','src/lib/meta-pixel.ts','tests/meta-pixel.test.ts','src/lib/public-inventory.ts','src/lib/social-attribution.ts','src/lib/google-analytics.ts','tests/google-analytics.test.ts','tests/meta-catalog.test.ts','src/pages/feeds/*.ts',
     'src/pages/api/reservations/**/*.ts','src/pages/api/commerce-*.ts','tests/reservations.test.ts',

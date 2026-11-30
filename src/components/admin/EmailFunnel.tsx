@@ -180,6 +180,7 @@ export default function EmailFunnel() {
     {customIncomplete && <p class="admin-funnel-note">Elige una fecha de inicio y una fecha de fin para consultar el periodo personalizado.</p>}
     {error && <p role="alert" class="admin-error">{error}</p>}
     {data && <>
+      <p class="admin-funnel-note">El embudo incluye únicamente direcciones de correo confirmadas.</p>
       {data.range.days !== null && <p class="admin-funnel-note">Periodo analizado: {date(data.range.from)} — {date(data.range.to)}. Actualizado: {date(data.generated_at)}.</p>}
 
       <div class="admin-funnel-kpis">

@@ -52,17 +52,21 @@ async function readSequence(db: DB): Promise<SequenceStep[]> {
 async function readScope(db: DB, from: string | null, to: string | null, source: string): Promise<FunnelContact[]> {
   const rows: FunnelContact[] = [];
   for (let page = 0; page < 200; page++) {
-    let query: any = db.from("admin_email_funnel_contacts").select(CONTACT_COLUMNS);
+    let query: any = db.from("admin_email_funnel_contacts").select(CONTACT_COLUMNS).not("verified_at", "is", null);
     if (from) query = query.gte("captured_at", from);
     if (to) query = query.lte("captured_at", to);
     if (source) query = query.contains("sources", [source]);
     const result = await query.order("email").range(page * 1000, page * 1000 + 999);
     if (result.error) dbFailure(result.error);
     const data = (result.data ?? []) as FunnelContact[];
-    rows.push(...data);
+    rows.push(...data.filter(hasConfirmedEmail));
     if (data.length < 1000) return rows;
   }
   throw Error("AUDIENCE_TOO_LARGE");
+}
+
+function hasConfirmedEmail(contact: FunnelContact) {
+  return typeof contact.verified_at === "string" && Number.isFinite(Date.parse(contact.verified_at));
 }
 
 async function readEconomy(db: DB, from: string | null, to: string | null) {
@@ -340,9 +344,9 @@ export async function readEmailFunnelContact(emailValue: string, db?: DB) {
   if (!validEmail(email)) throw Error("INVALID_INPUT");
   const client = db ?? await database();
   const sequence = await readSequence(client);
-  const contactResult = await client.from("admin_email_funnel_contacts").select(CONTACT_COLUMNS).eq("email", email).maybeSingle();
+  const contactResult = await client.from("admin_email_funnel_contacts").select(CONTACT_COLUMNS).not("verified_at", "is", null).eq("email", email).maybeSingle();
   if (contactResult.error) dbFailure(contactResult.error);
-  if (!contactResult.data) throw Error("NOT_FOUND");
+  if (!contactResult.data || !hasConfirmedEmail(contactResult.data as unknown as FunnelContact)) throw Error("NOT_FOUND");
   const row = contactResult.data as unknown as FunnelContact;
   const contact = enrichContact(row, sequence);
   const [events, orders, subscriptions, checkouts, logs] = await Promise.all([

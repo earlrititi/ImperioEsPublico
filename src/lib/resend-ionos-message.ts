@@ -53,7 +53,7 @@ function downloadUrl(value: unknown): URL {
   try { url = new URL(value); } catch { return fail("RESEND_MESSAGE_INVALID"); }
   const host = url.hostname.toLowerCase();
   if (url.protocol !== "https:" || url.username || url.password || url.port && url.port !== "443" || isIP(host) ||
-    !["resend.com", "resend.dev", "cloudfront.net", "amazonaws.com"].some(domain => host === domain || host.endsWith(`.${domain}`)))
+    (host !== "cdn.resend.app" && !["resend.com", "resend.dev", "cloudfront.net", "amazonaws.com"].some(domain => host === domain || host.endsWith(`.${domain}`))))
     return fail("RESEND_DOWNLOAD_URL_INVALID");
   return url;
 }

@@ -126,8 +126,18 @@ test("header injection in metadata is rejected rather than adding MIME headers",
   }
 });
 
+test("the Resend attachment CDN preserves all bytes without trusting other resend.app hosts", async () => {
+  const url = "https://cdn.resend.app/fixture/document.pdf";
+  const document = Buffer.from([0, 255, 1, 2]);
+  const fixture = mock({ pages: [{ data: [file({ download_url: url })], has_more: false }], files: new Map([[url, document]]) });
+  const result = await fetchResendArchiveMessage(input, fixture);
+  const parsed = await PostalMime.parse(result.raw);
+  assert.equal(result.attachmentsCount, 1);
+  assert.deepEqual(bytes(parsed.attachments[0].content), document);
+});
+
 test("signed downloads reject unsafe schemes, hosts, credentials, ports and redirects", async () => {
-  for (const url of ["http://files.resend.com/a", "https://localhost/a", "https://127.0.0.1/a", "https://[::1]/a", "https://files.resend.com.evil.invalid/a", "https://user:secret@files.resend.com/a", "https://files.resend.com:444/a"]) {
+  for (const url of ["http://files.resend.com/a", "https://localhost/a", "https://127.0.0.1/a", "https://[::1]/a", "https://files.resend.com.evil.invalid/a", "https://user:secret@files.resend.com/a", "https://files.resend.com:444/a", "https://untrusted.resend.app/a", "https://cdn.resend.app.evil.invalid/a", "https://untrusted.cdn.resend.app/a"]) {
     const fixture = mock({ pages: [{ data: [file({ download_url: url })], has_more: false }] });
     await assert.rejects(fetchResendArchiveMessage(input, fixture), /RESEND_DOWNLOAD_URL_INVALID/);
     assert.equal(fixture.calls.length, 2);

@@ -19,7 +19,7 @@ export default function ArticlesGrid({ articles = ARTICLES_ITEMS }) {
         .articles-section {
           overflow: clip;
           color: #17181a;
-          background: #dfe3e4;
+          background: #fff;
         }
 
         .articles-section__header {

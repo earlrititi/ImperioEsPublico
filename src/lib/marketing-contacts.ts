@@ -16,7 +16,10 @@ function marketingTransportReady(){
 
 /** Resource/checkout success never depends on the commercial verification email. */
 export async function requestMarketingVerification(input:{email:string;name?:string;source:string;contextId:string}) {
-  if(optionalEnv("MARKETING_CONTACT_VERIFICATION_ENABLED")!=="true"||!marketingTransportReady())return;
+  const flag = input.source === "cookie_banner"
+    ? "MARKETING_NOTICE_VERIFICATION_ENABLED"
+    : "MARKETING_CONTACT_VERIFICATION_ENABLED";
+  if (optionalEnv(flag) !== "true" || !marketingTransportReady()) return "unavailable";
   const db=await database(),email=normalizedContactEmail(input.email);
   const blocked=await db.from("marketing_suppressed_contacts").select("email").eq("email",email).limit(1);
   if(blocked.error)throw Error("DATABASE_UNAVAILABLE");

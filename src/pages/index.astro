@@ -44,9 +44,9 @@ const articles = await publishedArticles();
     <Preloader client:load />
     <Navigation />
     <HeroImperio client:load />
-    <GoogleReviews {...GOOGLE_REVIEWS} />
     <BlackFridayBanner />
     <HomeShirt />
+    <GoogleReviews {...GOOGLE_REVIEWS} />
     <ArticlesGrid articles={articles} />
     <Services client:visible={{ rootMargin: "-20% 0px" }} />
     <ReaderFaq />

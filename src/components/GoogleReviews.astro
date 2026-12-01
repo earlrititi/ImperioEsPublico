@@ -28,7 +28,7 @@ const reviewDate = (value?: string) => {
   <section class="google-reviews" aria-labelledby="google-reviews-title" data-google-reviews data-home-mark-surface="black">
     <header class="google-reviews__header">
       <div>
-        <h2 id="google-reviews-title">Reseñas en Google</h2>
+        <h2 id="google-reviews-title">Nuestra comunidad</h2>
         <p class="google-reviews__summary">
           {typeof rating === "number" && <><strong>{formatRating(rating)}<span class="google-reviews__out-of"> / 5</span></strong><span class="google-reviews__summary-star" aria-hidden="true">★</span></>}
           <span>{reviewCount} {reviewCount === 1 ? "reseña" : "reseñas"}</span>

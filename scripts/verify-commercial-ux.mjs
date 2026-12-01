@@ -44,8 +44,10 @@ walk(document);
 const index = className => elements.findIndex(node => node.attrs?.some(a=>a.name==="class"&&a.value.split(/\s+/).includes(className)));
 assert.ok(index("hero-imperio")>=0);
 assert.ok(index("home-shirt")>index("hero-imperio"));
-assert.ok(index("articles-section")>index("home-shirt"));
+assert.ok(index("google-reviews")>index("home-shirt"));
+assert.ok(index("articles-section")>index("google-reviews"));
 assert.ok(index("services-section")>index("articles-section"));
+assert.match(home, /id="google-reviews-title"[^>]*>Nuestra comunidad<\/h2>/);
 assert.match(home, /<form[^>]+action="\/reservas"/);
 assert.match(home, /data-reservation-cta[^>]*>Comprar</);
 for (const path of ["/legal/aviso-legal", "/legal/privacidad", "/legal/cookies", "/legal/terminos", "/legal/envios", "/legal/devoluciones", "/legal/desistimiento"]) {

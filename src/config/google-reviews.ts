@@ -2,8 +2,6 @@
 // This is an owner-requested snapshot; new reviews require refreshing this file.
 export const GOOGLE_REVIEWS = {
   profileUrl: "https://www.google.com/maps/place/Imperio+Espa%C3%B1ol/data=!4m8!3m7!1s0xd0c43881541f93d:0x1b81a9657d7c1580!8m2!3d36.1882641!4d-5.9261034!9m1!1b1!16s%2Fg%2F11_0gy2vbl?hl=es",
-  rating: 5,
-  reviewCount: 4,
   reviews: [
     {
       id: "Ci9DQUlRQUNvZENodHljRjlvT21wRlFVVkdNRGxuUlhWUVVWUnJhMU5LVldoNWRFRRAB",

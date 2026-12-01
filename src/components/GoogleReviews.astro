@@ -11,13 +11,10 @@ interface Review {
 
 interface Props {
   profileUrl: string;
-  rating?: number;
-  reviewCount: number;
   reviews: readonly Review[];
 }
 
-const { profileUrl, rating, reviewCount, reviews } = Astro.props;
-const formatRating = (value: number) => value.toLocaleString("es-ES", { maximumFractionDigits: 1 });
+const { profileUrl, reviews } = Astro.props;
 const reviewDate = (value?: string) => {
   if (!value || !Number.isFinite(Date.parse(value))) return null;
   return new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(value));
@@ -27,13 +24,7 @@ const reviewDate = (value?: string) => {
 {reviews.length > 0 && (
   <section class="google-reviews" aria-labelledby="google-reviews-title" data-google-reviews data-home-mark-surface="black">
     <header class="google-reviews__header">
-      <div>
-        <h2 id="google-reviews-title">Nuestra comunidad</h2>
-        <p class="google-reviews__summary">
-          {typeof rating === "number" && <><strong>{formatRating(rating)}<span class="google-reviews__out-of"> / 5</span></strong><span class="google-reviews__summary-star" aria-hidden="true">★</span></>}
-          <span>{reviewCount} {reviewCount === 1 ? "reseña" : "reseñas"}</span>
-        </p>
-      </div>
+      <h2 id="google-reviews-title">Nuestra comunidad</h2>
       <a class="google-reviews__source" href={profileUrl} target="_blank" rel="noopener noreferrer">Ver en Google<span class="google-reviews__sr-only"> (se abre en otra pestaña)</span></a>
     </header>
     <div id="google-reviews-row" class="google-reviews__viewport" tabindex="0" role="region" aria-label="Reseñas de clientes. Desplázate horizontalmente para leerlas.">
@@ -64,12 +55,8 @@ const reviewDate = (value?: string) => {
 
 <style>
   .google-reviews { overflow: hidden; padding: clamp(2rem, 5vw, 4rem) 0; background-color: var(--color-black-papers); background-image: var(--imperio-dot-pattern); background-size: var(--imperio-dot-pattern-size); color: #fff; }
-  .google-reviews__header { max-width: 1440px; margin: 0 auto 1.5rem; padding: 0 clamp(1rem, 3vw, 2.5rem); display: flex; align-items: end; justify-content: space-between; gap: 1rem 2rem; flex-wrap: wrap; }
-  h2 { margin: 0 0 .6rem; font: 600 clamp(1.75rem, 3vw, 2.25rem)/1.15 var(--font-serif); letter-spacing: 0; }
-  .google-reviews__summary { margin: 0; display: flex; align-items: center; gap: .5rem; font: 400 .875rem/1.5 var(--font-body); color: #d3d4d4; }
-  .google-reviews__summary strong { font-size: 1.125rem; color: #fff; }
-  .google-reviews__out-of { font-size: .875rem; font-weight: 400; color: #d3d4d4; }
-  .google-reviews__summary-star { color: var(--color-gold); font-size: 1.25rem; }
+  .google-reviews__header { max-width: 1440px; margin: 0 auto 1.5rem; padding: 0 clamp(1rem, 3vw, 2.5rem); display: flex; align-items: center; justify-content: space-between; gap: 1rem 2rem; flex-wrap: wrap; }
+  h2 { margin: 0; font: 600 clamp(1.75rem, 3vw, 2.25rem)/1.15 var(--font-serif); letter-spacing: 0; }
   .google-reviews__source { display: inline-flex; align-items: center; min-height: 44px; font: 500 .875rem/1.4 var(--font-body); color: #fff; text-decoration: underline; text-underline-offset: .25em; }
   .google-reviews__viewport { overflow-x: auto; overflow-y: hidden; padding: .25rem clamp(1rem, 3vw, 2.5rem) 1rem; scrollbar-width: thin; scrollbar-color: #ffffff55 transparent; overscroll-behavior-x: contain; scroll-behavior: auto; }
   .google-reviews__group { display: flex; gap: 1rem; width: max-content; list-style: none; padding: 0; margin: 0; }
@@ -89,7 +76,7 @@ const reviewDate = (value?: string) => {
   :is(a, button, [tabindex]):focus-visible { outline: 2px solid #e4c66b; outline-offset: 4px; }
   .google-reviews__sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
   @media (max-width: 600px) {
-    .google-reviews__header { align-items: start; gap: .75rem; }
+    .google-reviews__header { gap: .75rem; }
     .google-review { width: min(20rem, 84vw); }
   }
 </style>

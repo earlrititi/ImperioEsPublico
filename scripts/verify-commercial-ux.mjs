@@ -48,6 +48,7 @@ assert.ok(index("google-reviews")>index("home-shirt"));
 assert.ok(index("articles-section")>index("google-reviews"));
 assert.ok(index("services-section")>index("articles-section"));
 assert.match(home, /id="google-reviews-title"[^>]*>Nuestra comunidad<\/h2>/);
+assert.doesNotMatch(home, /data-reviews-pause|Pausar movimiento|Reanudar movimiento/);
 assert.match(home, /<form[^>]+action="\/reservas"/);
 assert.match(home, /data-reservation-cta[^>]*>Comprar</);
 for (const path of ["/legal/aviso-legal", "/legal/privacidad", "/legal/cookies", "/legal/terminos", "/legal/envios", "/legal/devoluciones", "/legal/desistimiento"]) {

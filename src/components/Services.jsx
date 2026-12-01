@@ -37,7 +37,7 @@ const SERVICE_CARD_MEDIA = {
   },
 };
 
-export default function Services() {
+export default function Services({ children }) {
   const [isManifestFormOpen, setIsManifestFormOpen] = useState(false);
   const [manifestFirstName, setManifestFirstName] = useState("");
   const [manifestEmail, setManifestEmail] = useState("");
@@ -438,6 +438,13 @@ export default function Services() {
             </dialog>
           )}
 
+        </div>
+      </section>
+
+      {children}
+
+      <section class="services-section services-subscriptions home-section bg-white" aria-label="Suscripciones">
+        <div class="home-shell">
           <div class="services-grid" style={{ "--services-comparison-row-count": PLAN_COMPARISON_LABELS.length }}>
             <aside class="services-plan-index fade-in-up" aria-labelledby="services-plan-index-title">
               <div class="services-plan-index__header">

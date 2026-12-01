@@ -45,8 +45,9 @@ const index = className => elements.findIndex(node => node.attrs?.some(a=>a.name
 assert.ok(index("hero-imperio")>=0);
 assert.ok(index("home-shirt")>index("hero-imperio"));
 assert.ok(index("google-reviews")>index("home-shirt"));
-assert.ok(index("articles-section")>index("google-reviews"));
-assert.ok(index("services-section")>index("articles-section"));
+assert.ok(index("services-section")>index("google-reviews"));
+assert.ok(index("articles-section")>index("services-section"));
+assert.ok(index("services-subscriptions")>index("articles-section"));
 assert.match(home, /id="google-reviews-title"[^>]*>Nuestra comunidad<\/h2>/);
 assert.doesNotMatch(home, /data-reviews-pause|Pausar movimiento|Reanudar movimiento/);
 assert.doesNotMatch(home, /google-reviews__summary/);

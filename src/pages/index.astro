@@ -47,8 +47,9 @@ const articles = await publishedArticles();
     <BlackFridayBanner />
     <HomeShirt />
     <GoogleReviews {...GOOGLE_REVIEWS} />
-    <ArticlesGrid articles={articles} />
-    <Services client:visible={{ rootMargin: "-20% 0px" }} />
+    <Services client:visible={{ rootMargin: "-20% 0px" }}>
+      <ArticlesGrid articles={articles} />
+    </Services>
     <ReaderFaq />
   </main>
   <noscript>

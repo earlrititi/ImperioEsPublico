@@ -47,3 +47,28 @@ row.verified_at=null;row.expires_at=new Date(Date.now()-1000).toISOString();
 await start({...contact,contextId:'explicit-request-2'});assert.equal(sends.length,sent+1);assert.notEqual(sends.at(-1).key,first.key,'Explicit renewal uses a new token and provider key');
 assert.ok(consents.every(c=>c.anonymous_id));
 console.log('Compiled opt-in verification: explicit modes, Test recipient, suppression, immutable retry, no account required, CSRF, tampering, replay and explicit renewal passed. No real email or network.');
+
+row = null;
+const noticeEmail = " Notice@Example.invalid ";
+const notice = (body, origin = "https://imperioes.com") => app.fetch(new Request("https://imperioes.com/api/marketing/notice", {
+  method: "POST",
+  headers: { Origin: origin, "Content-Type": "application/json" },
+  body: JSON.stringify(body),
+}));
+const beforeNotice = sends.length;
+const noticeChoice = { email: noticeEmail, accepted: true };
+assert.equal((await notice(noticeChoice, "https://foreign.invalid")).status, 403);
+assert.equal((await notice({ email: noticeEmail })).status, 400);
+assert.equal((await notice({ email: "dirección incompleta", accepted: true })).status, 400);
+process.env.MARKETING_CONTACT_VERIFICATION_ENABLED = "false";
+assert.equal((await notice(noticeChoice)).status, 503);
+assert.equal(sends.length, beforeNotice);
+assert.equal(row, null);
+process.env.MARKETING_CONTACT_VERIFICATION_ENABLED = "true";
+assert.equal((await notice(noticeChoice)).status, 202);
+assert.equal((await notice(noticeChoice)).status, 202);
+assert.equal(sends.length, beforeNotice + 1);
+assert.equal(row.email, "notice@example.invalid");
+assert.equal(row.verified_at, null, "The banner cannot confirm ownership of the address");
+assert.equal(consents.at(-1).source, "cookie_banner");
+console.log("Compiled consent notice: optional email, explicit acceptance and deduplicated verification passed.");

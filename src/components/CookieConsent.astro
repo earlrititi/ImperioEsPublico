@@ -2,6 +2,7 @@
 import { ANALYTICS } from "../config/analytics";
 import { LEGAL_DOCUMENT_VERSIONS } from "../config/legal";
 import { SITE } from "../config/site";
+import { EMAIL_MARKETING_CONSENT } from "../config/email-marketing";
 import { NOTICE_EMAIL_COPY } from "../lib/email-preferences";
 import { AUTH_ANALYTICS_COOKIE, consumeAuthAnalytics } from "../lib/auth-analytics";
 const { experiment = false } = Astro.props as { experiment?: boolean };
@@ -34,8 +35,8 @@ if (hasAuthMarker) {
     aria-describedby="cookie-banner-description"
     hidden
   >
-    <div class="cookie-banner__body">
-      <h2 id="cookie-banner-title" class="cookie-banner__title">Tus preferencias</h2>
+    <h2 id="cookie-banner-title" class="cookie-banner__title">Tus preferencias</h2>
+    <div class="cookie-banner__body" data-cookie-banner-body>
       {experiment ? <>
         <p id="cookie-banner-description">
           En <strong>Imperio Español</strong> utilizamos tecnologías de análisis para mejorar nuestra web y ofrecemos comunicaciones por correo electrónico sobre historia, cultura, novedades, productos y promociones.
@@ -61,6 +62,21 @@ if (hasAuthMarker) {
           Al rechazar, desactivas la analítica, la medición de Meta y los correos comerciales de esta cuenta.
           {" "}<a href="/legal/privacidad#comunicaciones-comerciales">Comunicaciones electrónicas</a>.
         </p>
+        <div class="cookie-banner__email" data-cookie-notice-email-field>
+          <label for="cookie-notice-address">Correo electrónico (opcional)</label>
+          <input
+            id="cookie-notice-address"
+            type="email"
+            autocomplete="email"
+            maxlength="254"
+            pattern="[^\s@]+@[^\s@]+\.[^\s@]+"
+            aria-describedby="cookie-notice-email-help"
+            data-cookie-notice-address
+          />
+          <p id="cookie-notice-email-help">
+            {EMAIL_MARKETING_CONSENT} Si indicas tu correo y aceptas, recibirás un enlace para confirmarlo.
+          </p>
+        </div>
         <label class="cookie-experiment__check">
           <input type="checkbox" data-cookie-notice-check autocomplete="off" />
           <span data-cookie-notice-label>Aceptar analítica y medición de Meta.</span>
@@ -79,6 +95,12 @@ if (hasAuthMarker) {
         </>}
       </div>
     </div>
+    {!experiment && <div data-cookie-notice-complete hidden>
+      <p id="cookie-notice-complete-text">Si la dirección admite una suscripción, recibirás un enlace de confirmación. Revisa tu bandeja de entrada y la carpeta de spam.</p>
+      <div class="cookie-banner__actions">
+        <button type="button" data-cookie-notice-close>Cerrar</button>
+      </div>
+    </div>}
   </section>
 
   <dialog
@@ -167,6 +189,8 @@ if (hasAuthMarker) {
     const gtmId = root.dataset.gtmId || "";
     const googleTagId = root.dataset.googleTagId || "";
     const banner = root.querySelector("[data-cookie-banner]");
+    const bannerBody = root.querySelector("[data-cookie-banner-body]");
+    const bannerTitle = root.querySelector("#cookie-banner-title");
     const settings = root.querySelector("[data-cookie-settings]");
     const preferencesInput = root.querySelector("[data-cookie-preferences]");
     const analyticsInput = root.querySelector("[data-cookie-analytics]");
@@ -175,6 +199,10 @@ if (hasAuthMarker) {
     const noticeLabel = root.querySelector("[data-cookie-notice-label]");
     const noticeEmail = root.querySelector("[data-cookie-notice-email]");
     const noticeRecipient = root.querySelector("[data-cookie-notice-recipient]");
+    const noticeEmailField = root.querySelector("[data-cookie-notice-email-field]");
+    const noticeAddress = root.querySelector("[data-cookie-notice-address]");
+    const noticeComplete = root.querySelector("[data-cookie-notice-complete]");
+    const noticeClose = root.querySelector("[data-cookie-notice-close]");
     const noticeFeedback = root.querySelector("[data-cookie-notice-feedback]");
     const acceptButton = root.querySelector("[data-cookie-accept]");
     const rejectButton = root.querySelector("[data-cookie-reject]");
@@ -382,11 +410,19 @@ if (hasAuthMarker) {
       if (acceptButton) acceptButton.disabled = emailSaving || !noticeCheck?.checked;
       if (rejectButton) rejectButton.disabled = emailSaving;
       if (noticeCheck) noticeCheck.disabled = emailSaving;
+      if (noticeAddress) noticeAddress.disabled = emailSaving;
       if (emailToggle) emailToggle.disabled = emailSaving || Boolean(accountRequest) || !noticeAccount || noticeAccount.blocked;
       if (settingsSave) settingsSave.disabled = emailSaving;
       if (settingsClose) settingsClose.disabled = emailSaving;
       if (analyticsInput) analyticsInput.disabled = emailSaving;
       if (marketingInput) marketingInput.disabled = emailSaving;
+    };
+
+    const updateNoticeLabel = () => {
+      const includesEmail = noticeAccount ? !noticeAccount.blocked : Boolean(noticeAddress?.value.trim());
+      if (noticeLabel) noticeLabel.textContent = includesEmail
+        ? "Aceptar analítica, medición de Meta y correo comercial."
+        : "Aceptar analítica y medición de Meta.";
     };
 
     const showNoticeAccount = (account) => {
@@ -397,9 +433,8 @@ if (hasAuthMarker) {
       noticeAccount = account;
       if (noticeEmail) noticeEmail.hidden = !canChoose;
       if (noticeRecipient) noticeRecipient.textContent = account?.email ?? "";
-      if (noticeLabel) noticeLabel.textContent = canChoose
-        ? "Aceptar analítica, medición de Meta y correo comercial."
-        : "Aceptar analítica y medición de Meta.";
+      if (noticeEmailField) noticeEmailField.hidden = Boolean(account);
+      updateNoticeLabel();
       if (emailState && account) {
         emailState.textContent = account.blocked ? `${account.email} · Dirección bloqueada`
           : `${account.email} · ${account.active ? "Suscripción activa" : "Sin suscripción"}`;
@@ -444,7 +479,7 @@ if (hasAuthMarker) {
       showNoticeAccount({ ...account, active: result.active, blocked: result.blocked });
     };
 
-    const saveChoices = async (choices, source, emailChoice, feedback, checkbox = false) => {
+    const saveChoices = async (choices, source, emailChoice, feedback) => {
       if (emailSaving) return;
       const account = noticeAccount;
       if (typeof emailChoice !== "boolean" || !account || account.blocked) {
@@ -455,7 +490,7 @@ if (hasAuthMarker) {
       updateNoticeControls();
       if (feedback) feedback.textContent = "";
       try {
-        await saveNoticeEmail(account, emailChoice, checkbox);
+        await saveNoticeEmail(account, emailChoice);
         persistConsent(choices, source);
       } catch {
         if (feedback) feedback.textContent = "No se pudo guardar el permiso de correo. Vuelve a intentarlo.";
@@ -465,17 +500,52 @@ if (hasAuthMarker) {
       }
     };
 
-    const saveBannerDecision = (accepted) => {
+    const saveBannerDecision = async (accepted) => {
+      if (emailSaving) return;
       if (accepted && !noticeCheck?.checked) return;
       const choices = { preferences: false, analytics: accepted, marketing: accepted };
-      return saveChoices(choices, "cookie_banner", accepted, noticeFeedback, true);
+      const email = accepted && !noticeAccount ? noticeAddress?.value.trim() : "";
+      if (!email) return saveChoices(choices, "cookie_banner", accepted, noticeFeedback);
+      if (!noticeAddress.reportValidity()) return;
+
+      emailSaving = true;
+      updateNoticeControls();
+      noticeFeedback.textContent = "";
+      try {
+        const response = await fetch("/api/marketing/notice", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, accepted: true }),
+          signal: AbortSignal.timeout(10000),
+        });
+        if (response.status !== 202) throw Error("EMAIL_CONFIRMATION_FAILED");
+
+        noticeAddress.value = "";
+        persistConsent(choices, "cookie_banner");
+        bannerBody.hidden = true;
+        bannerTitle.textContent = "Confirma tu correo";
+        banner.setAttribute("aria-describedby", "cookie-notice-complete-text");
+        noticeComplete.hidden = false;
+        banner.hidden = false;
+        noticeClose.focus();
+      } catch {
+        noticeFeedback.textContent = "No se pudo solicitar la confirmación. Vuelve a intentarlo o borra el correo para guardar solo las preferencias de cookies.";
+      } finally {
+        emailSaving = false;
+        updateNoticeControls();
+      }
     };
+    noticeAddress?.addEventListener("input", () => {
+      noticeFeedback.textContent = "";
+      updateNoticeLabel();
+    });
+    noticeClose?.addEventListener("click", () => banner?.setAttribute("hidden", ""));
     noticeCheck?.addEventListener("change", updateNoticeControls);
     acceptButton?.addEventListener("click", () => void saveBannerDecision(true));
     rejectButton?.addEventListener("click", () => void saveBannerDecision(false));
 
     root.querySelector("[data-cookie-configure]")?.addEventListener("click", () => {
-      openSettings("cookie_banner");
+      if (!emailSaving) openSettings("cookie_banner");
     });
 
     settingsSave?.addEventListener("click", () => {
@@ -758,6 +828,21 @@ if (hasAuthMarker) {
   .cookie-settings { margin:auto; }
 
   .cookie-banner p + p { margin-top: 0.55rem; }
+  .cookie-banner__email { margin-top: 0.65rem; }
+  .cookie-banner__email label { display: block; font-size: 0.88rem; }
+  .cookie-banner__email input {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 44px;
+    margin: 0.25rem 0;
+    border: 1px solid #838383;
+    border-radius: 6px;
+    padding: 0.5rem 0.65rem;
+    color: #fff;
+    background: #222;
+    font: 1rem var(--font-body);
+  }
+  .cookie-banner__email input:focus-visible { outline: 2px solid #ff7d6b; outline-offset: 2px; }
   .cookie-experiment__links { display: flex; flex-wrap: wrap; gap: 0.2rem 0.75rem; }
   [data-cookie-notice-recipient] { overflow-wrap: anywhere; }
   .cookie-experiment__check {

@@ -7,6 +7,7 @@ interface Review {
   text: string;
   publishedAt?: string;
   url?: string;
+  photo?: { src: string; alt: string; width: number; height: number };
 }
 
 interface Props {
@@ -33,7 +34,9 @@ const reviewDate = (value?: string) => {
           const date = reviewDate(review.publishedAt);
           const stars = Math.max(0, Math.min(5, Math.round(review.rating)));
           return (
-            <li class="google-review" data-review-id={review.id}>
+            <li class:list={["google-review", { "google-review--with-photo": Boolean(review.photo) }]} data-review-id={review.id} data-review-flip={review.photo ? "" : undefined}>
+              <div class="google-review__rotator">
+              <div class="google-review__face google-review__front" data-review-front>
               <div class="google-review__heading">
                 <span class="google-review__avatar" aria-hidden="true">{review.author.trim().slice(0, 1).toLocaleUpperCase("es-ES")}</span>
                 <div class="google-review__attribution">
@@ -45,6 +48,16 @@ const reviewDate = (value?: string) => {
               <div class="google-review__stars" role="img" aria-label={`${review.rating} de 5 estrellas`}><span aria-hidden="true">{"★".repeat(stars)}<span class="google-review__empty-stars">{"☆".repeat(5 - stars)}</span></span></div>
               <blockquote class="google-review__text" tabindex="0" aria-label={`Reseña de ${review.author}`}><p>{review.text || "Valoración sin comentario."}</p></blockquote>
               {review.url && <a class="google-review__original" href={review.url} target="_blank" rel="noopener noreferrer">Leer en Google<span class="google-reviews__sr-only"> (se abre en otra pestaña)</span></a>}
+              {review.photo && <a class="google-review__photo-fallback" href={review.photo.src} target="_blank" rel="noopener noreferrer">Ver foto de {review.author}<span class="google-reviews__sr-only"> (se abre en otra pestaña)</span></a>}
+              </div>
+              {review.photo && (
+                <figure class="google-review__face google-review__back" data-review-back aria-hidden="true" inert>
+                  <div class="google-review__photo-frame"><img src={review.photo.src} alt={review.photo.alt} width={review.photo.width} height={review.photo.height} loading="lazy" decoding="async" /></div>
+                  <figcaption>Foto compartida por <strong>{review.author}</strong></figcaption>
+                </figure>
+              )}
+              </div>
+              {review.photo && <button class="google-review__flip" type="button" data-review-toggle data-review-author={review.author} aria-pressed="false" hidden>Ver foto</button>}
             </li>
           );
         })}
@@ -53,6 +66,89 @@ const reviewDate = (value?: string) => {
   </section>
 )}
 
+<script>
+  function setupReviewPhotos() {
+    for (const card of document.querySelectorAll<HTMLElement>("[data-review-flip]")) {
+      if (card.dataset.enhanced) continue;
+      const front = card.querySelector<HTMLElement>("[data-review-front]");
+      const back = card.querySelector<HTMLElement>("[data-review-back]");
+      const button = card.querySelector<HTMLButtonElement>("[data-review-toggle]");
+      if (!front || !back || !button) continue;
+      const listeners = new AbortController();
+      const options = { signal: listeners.signal };
+      let hovered = false;
+      let selected = false;
+      let suppressHover = false;
+      let pointerStart: { id: number; x: number; y: number } | null = null;
+      let dragged = false;
+      const update = () => {
+        const showingPhoto = selected || (hovered && !suppressHover);
+        const hiddenFace = showingPhoto ? front : back;
+        // Keep keyboard focus on the stable control before making a face inert.
+        if (hiddenFace.contains(document.activeElement)) button.focus({ preventScroll: true });
+        front.inert = showingPhoto;
+        back.inert = !showingPhoto;
+        front.setAttribute("aria-hidden", String(showingPhoto));
+        back.setAttribute("aria-hidden", String(!showingPhoto));
+        card.classList.toggle("is-flipped", showingPhoto);
+        card.classList.toggle("is-selected", selected);
+        const label = selected ? "Ver reseña" : showingPhoto ? "Fijar foto" : "Ver foto";
+        button.textContent = label;
+        button.setAttribute("aria-label", `${label} de ${button.dataset.reviewAuthor}`);
+        button.setAttribute("aria-pressed", String(selected));
+      };
+      const toggleSelection = () => {
+        selected = !selected;
+        suppressHover = !selected && hovered;
+        update();
+      };
+      card.dataset.enhanced = "true";
+      button.hidden = false;
+      update();
+      card.addEventListener("pointerenter", (event) => {
+        if (event.pointerType !== "mouse") return;
+        hovered = true;
+        update();
+      }, options);
+      card.addEventListener("pointerleave", (event) => {
+        if (event.pointerType !== "mouse") return;
+        hovered = false;
+        suppressHover = false;
+        update();
+      }, options);
+      card.addEventListener("pointerdown", (event) => {
+        pointerStart = { id: event.pointerId, x: event.clientX, y: event.clientY };
+        dragged = false;
+      }, options);
+      card.addEventListener("pointermove", (event) => {
+        if (pointerStart?.id === event.pointerId && Math.hypot(event.clientX - pointerStart.x, event.clientY - pointerStart.y) > 8) dragged = true;
+      }, options);
+      card.addEventListener("pointercancel", () => { dragged = true; pointerStart = null; }, options);
+      button.addEventListener("click", (event) => {
+        event.stopPropagation();
+        if (event.detail > 0 && dragged) return;
+        toggleSelection();
+      }, options);
+      card.addEventListener("click", (event) => {
+        if (event.detail > 0 && dragged) return;
+        const target = event.target;
+        if (!(target instanceof Element) || target.closest("a, button, blockquote")) return;
+        toggleSelection();
+      }, options);
+      card.addEventListener("keydown", (event) => {
+        if (event.key !== "Escape") return;
+        selected = false;
+        suppressHover = hovered;
+        update();
+        event.preventDefault();
+      }, options);
+      document.addEventListener("astro:before-swap", () => listeners.abort(), { once: true, signal: listeners.signal });
+    }
+  }
+  setupReviewPhotos();
+  document.addEventListener("astro:page-load", setupReviewPhotos);
+</script>
+
 <style>
   .google-reviews { overflow: hidden; padding: clamp(2rem, 5vw, 4rem) 0; background-color: var(--color-black-papers); background-image: var(--imperio-dot-pattern); background-size: var(--imperio-dot-pattern-size); color: #fff; }
   .google-reviews__header { max-width: 1440px; margin: 0 auto 1.5rem; padding: 0 clamp(1rem, 3vw, 2.5rem); display: flex; align-items: center; justify-content: space-between; gap: 1rem 2rem; flex-wrap: wrap; }
@@ -60,7 +156,20 @@ const reviewDate = (value?: string) => {
   .google-reviews__source { display: inline-flex; align-items: center; min-height: 44px; font: 500 .875rem/1.4 var(--font-body); color: #fff; text-decoration: underline; text-underline-offset: .25em; }
   .google-reviews__viewport { overflow-x: auto; overflow-y: hidden; padding: .25rem clamp(1rem, 3vw, 2.5rem) 1rem; scrollbar-width: thin; scrollbar-color: #ffffff55 transparent; overscroll-behavior-x: contain; scroll-behavior: auto; }
   .google-reviews__group { display: flex; gap: 1rem; width: max-content; list-style: none; padding: 0; margin: 0; }
-  .google-review { display: flex; flex-direction: column; width: clamp(17rem, 28vw, 22rem); min-width: 0; padding: 1.25rem; border: 1px solid #ffffff26; border-radius: 4px; background: #141616; color: #f5f5f3; }
+  .google-review { position: relative; width: clamp(17rem, 28vw, 22rem); height: 24rem; min-width: 0; color: #f5f5f3; perspective: 1100px; }
+  .google-review__rotator { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 650ms cubic-bezier(.22,.7,.25,1); }
+  .google-review.is-flipped .google-review__rotator { transform: rotateY(180deg); }
+  .google-review__face { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 1.25rem; border: 1px solid #ffffff26; border-radius: 4px; background: #141616; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+  .google-review--with-photo .google-review__face { padding-bottom: 4.5rem; }
+  .google-review__back { margin: 0; transform: rotateY(180deg); }
+  .google-review__photo-frame { flex: 1; min-height: 0; overflow: hidden; background: #0b0c0c; border-radius: 2px; }
+  .google-review__photo-frame img { display: block; width: 100%; height: 100%; object-fit: contain; }
+  .google-review__back figcaption { margin-top: .65rem; color: #d3d4d4; font: 400 .875rem/1.45 var(--font-body); }
+  .google-review__back figcaption strong { color: #fff; font-weight: 600; }
+  .google-review__flip { position: absolute; left: 1.25rem; right: 1.25rem; bottom: 1rem; z-index: 1; min-height: 44px; padding: .6rem 1rem; border: 1px solid #d4af3766; border-radius: 2px; background: #202019; color: #e4c66b; font: 500 .875rem/1.4 var(--font-body); cursor: pointer; }
+  .google-review__flip[hidden], .google-review[data-enhanced] .google-review__photo-fallback { display: none; }
+  .google-review__flip:hover, .google-review.is-selected .google-review__flip { background: #343023; border-color: #e4c66b; }
+  .google-review__photo-fallback { margin-top: auto; padding-top: 1rem; color: #d8c783; font: 500 .875rem/1.4 var(--font-body); text-decoration: underline; text-underline-offset: .2em; }
   .google-review__heading { display: flex; align-items: center; gap: .75rem; min-width: 0; }
   .google-review__avatar { display: grid; place-items: center; flex: none; width: 2.5rem; height: 2.5rem; border: 1px solid #d4af3745; border-radius: 50%; background: #d4af3714; color: #e4c66b; font: 600 1rem/1 var(--font-body); }
   .google-review__attribution { min-width: 0; flex: 1; }
@@ -70,7 +179,7 @@ const reviewDate = (value?: string) => {
   .google-review__google { color: #fff; font: 600 1.25rem/1 var(--font-body); }
   .google-review__stars { margin: 1rem 0 .65rem; color: var(--color-gold); font-size: 1.125rem; line-height: 1.2; letter-spacing: .12em; }
   .google-review__empty-stars { color: #b8a875; }
-  .google-review__text { margin: 0; max-height: 9.5rem; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #ffffff55 transparent; color: #f5f5f3; font: 400 1rem/1.6 var(--font-body); }
+  .google-review__text { margin: 0; min-height: 0; flex: 1; overflow-y: auto; overscroll-behavior-y: contain; scrollbar-width: thin; scrollbar-color: #ffffff55 transparent; color: #f5f5f3; font: 400 1rem/1.6 var(--font-body); }
   .google-review__text p { margin: 0; padding-right: .25rem; color: inherit; font: inherit; white-space: pre-line; overflow-wrap: anywhere; }
   .google-review__original { align-self: start; margin-top: auto; padding-top: 1rem; color: #d8c783; font: 500 .875rem/1.4 var(--font-body); text-decoration: underline; text-underline-offset: .2em; }
   :is(a, button, [tabindex]):focus-visible { outline: 2px solid #e4c66b; outline-offset: 4px; }
@@ -78,5 +187,11 @@ const reviewDate = (value?: string) => {
   @media (max-width: 600px) {
     .google-reviews__header { gap: .75rem; }
     .google-review { width: min(20rem, 84vw); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .google-review__rotator, .google-review.is-flipped .google-review__rotator { transform: none; transition: none; transform-style: flat; }
+    .google-review__face { transform: none; backface-visibility: visible; }
+    .google-review__back, .google-review.is-flipped .google-review__front { display: none; }
+    .google-review.is-flipped .google-review__back { display: flex; }
   }
 </style>

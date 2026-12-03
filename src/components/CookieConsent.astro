@@ -2,7 +2,6 @@
 import { ANALYTICS } from "../config/analytics";
 import { LEGAL_DOCUMENT_VERSIONS } from "../config/legal";
 import { SITE } from "../config/site";
-import { EMAIL_MARKETING_CONSENT } from "../config/email-marketing";
 import { NOTICE_EMAIL_COPY } from "../lib/email-preferences";
 import { AUTH_ANALYTICS_COOKIE, consumeAuthAnalytics } from "../lib/auth-analytics";
 const { experiment = false } = Astro.props as { experiment?: boolean };
@@ -54,7 +53,7 @@ if (hasAuthMarker) {
         <p class="cookie-experiment__feedback" data-experiment-feedback role="status"></p>
       </> : <>
         <p id="cookie-banner-description">
-          Usamos Google Analytics 4{ANALYTICS.gtmId ? " y Google Tag Manager" : ""} para entender cómo se usa la web y el píxel de Meta para medir visitas a la camiseta y reservas. En Preferencias puedes elegir por finalidad.
+          Usamos Google Analytics 4, Google Tag Manager y el píxel de Meta para entender cómo se usa la web. En Preferencias puedes elegir por finalidad.
           {" "}<a href="/legal/cookies">Política de cookies</a> · <a href="/legal/privacidad">Privacidad</a>.
         </p>
         <p data-cookie-notice-email hidden>
@@ -63,7 +62,7 @@ if (hasAuthMarker) {
           {" "}<a href="/legal/privacidad#comunicaciones-comerciales">Comunicaciones electrónicas</a>.
         </p>
         <div class="cookie-banner__email" data-cookie-notice-email-field>
-          <label for="cookie-notice-address">Correo electrónico (opcional)</label>
+          <label for="cookie-notice-address">Introduce tu correo</label>
           <input
             id="cookie-notice-address"
             type="email"
@@ -74,12 +73,12 @@ if (hasAuthMarker) {
             data-cookie-notice-address
           />
           <p id="cookie-notice-email-help">
-            {EMAIL_MARKETING_CONSENT} Si indicas tu correo y aceptas, recibirás un enlace para confirmarlo.
+            Introduce tu correo y confírmalo en tu bandeja de correo para recibir nuestras comunicaciones.
           </p>
         </div>
         <label class="cookie-experiment__check">
           <input type="checkbox" data-cookie-notice-check autocomplete="off" />
-          <span data-cookie-notice-label>Aceptar analítica y medición de Meta.</span>
+          <span data-cookie-notice-label>Aceptar</span>
         </label>
         <p class="cookie-experiment__feedback" data-cookie-notice-feedback role="status"></p>
       </>}
@@ -196,7 +195,6 @@ if (hasAuthMarker) {
     const analyticsInput = root.querySelector("[data-cookie-analytics]");
     const marketingInput = root.querySelector("[data-cookie-marketing]");
     const noticeCheck = root.querySelector("[data-cookie-notice-check]");
-    const noticeLabel = root.querySelector("[data-cookie-notice-label]");
     const noticeEmail = root.querySelector("[data-cookie-notice-email]");
     const noticeRecipient = root.querySelector("[data-cookie-notice-recipient]");
     const noticeEmailField = root.querySelector("[data-cookie-notice-email-field]");
@@ -418,13 +416,6 @@ if (hasAuthMarker) {
       if (marketingInput) marketingInput.disabled = emailSaving;
     };
 
-    const updateNoticeLabel = () => {
-      const includesEmail = noticeAccount ? !noticeAccount.blocked : Boolean(noticeAddress?.value.trim());
-      if (noticeLabel) noticeLabel.textContent = includesEmail
-        ? "Aceptar analítica, medición de Meta y correo comercial."
-        : "Aceptar analítica y medición de Meta.";
-    };
-
     const showNoticeAccount = (account) => {
       const canChoose = account && !account.blocked;
       if (noticeAccount?.email !== account?.email || noticeAccount?.blocked !== account?.blocked) {
@@ -434,7 +425,6 @@ if (hasAuthMarker) {
       if (noticeEmail) noticeEmail.hidden = !canChoose;
       if (noticeRecipient) noticeRecipient.textContent = account?.email ?? "";
       if (noticeEmailField) noticeEmailField.hidden = Boolean(account);
-      updateNoticeLabel();
       if (emailState && account) {
         emailState.textContent = account.blocked ? `${account.email} · Dirección bloqueada`
           : `${account.email} · ${account.active ? "Suscripción activa" : "Sin suscripción"}`;
@@ -537,7 +527,6 @@ if (hasAuthMarker) {
     };
     noticeAddress?.addEventListener("input", () => {
       noticeFeedback.textContent = "";
-      updateNoticeLabel();
     });
     noticeClose?.addEventListener("click", () => banner?.setAttribute("hidden", ""));
     noticeCheck?.addEventListener("change", updateNoticeControls);

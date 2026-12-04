@@ -76,10 +76,6 @@ if (hasAuthMarker) {
             Introduce tu correo y confírmalo en tu bandeja de correo para recibir nuestras comunicaciones.
           </p>
         </div>
-        <label class="cookie-experiment__check">
-          <input type="checkbox" data-cookie-notice-check autocomplete="off" />
-          <span data-cookie-notice-label>Aceptar</span>
-        </label>
         <p class="cookie-experiment__feedback" data-cookie-notice-feedback role="status"></p>
       </>}
       <div class="cookie-banner__actions">
@@ -194,7 +190,6 @@ if (hasAuthMarker) {
     const preferencesInput = root.querySelector("[data-cookie-preferences]");
     const analyticsInput = root.querySelector("[data-cookie-analytics]");
     const marketingInput = root.querySelector("[data-cookie-marketing]");
-    const noticeCheck = root.querySelector("[data-cookie-notice-check]");
     const noticeEmail = root.querySelector("[data-cookie-notice-email]");
     const noticeRecipient = root.querySelector("[data-cookie-notice-recipient]");
     const noticeEmailField = root.querySelector("[data-cookie-notice-email-field]");
@@ -404,10 +399,13 @@ if (hasAuthMarker) {
       void refreshNoticeAccount();
     };
 
+    const canAcceptNotice = () => noticeAccount
+      ? Boolean(noticeAccount.email && !noticeAccount.blocked)
+      : noticeAddress instanceof HTMLInputElement && Boolean(noticeAddress.value.trim()) && noticeAddress.validity.valid;
+
     const updateNoticeControls = () => {
-      if (acceptButton) acceptButton.disabled = emailSaving || !noticeCheck?.checked;
+      if (acceptButton) acceptButton.disabled = emailSaving || !canAcceptNotice();
       if (rejectButton) rejectButton.disabled = emailSaving;
-      if (noticeCheck) noticeCheck.disabled = emailSaving;
       if (noticeAddress) noticeAddress.disabled = emailSaving;
       if (emailToggle) emailToggle.disabled = emailSaving || Boolean(accountRequest) || !noticeAccount || noticeAccount.blocked;
       if (settingsSave) settingsSave.disabled = emailSaving;
@@ -418,9 +416,6 @@ if (hasAuthMarker) {
 
     const showNoticeAccount = (account) => {
       const canChoose = account && !account.blocked;
-      if (noticeAccount?.email !== account?.email || noticeAccount?.blocked !== account?.blocked) {
-        if (noticeCheck) noticeCheck.checked = false;
-      }
       noticeAccount = account;
       if (noticeEmail) noticeEmail.hidden = !canChoose;
       if (noticeRecipient) noticeRecipient.textContent = account?.email ?? "";
@@ -492,7 +487,7 @@ if (hasAuthMarker) {
 
     const saveBannerDecision = async (accepted) => {
       if (emailSaving) return;
-      if (accepted && !noticeCheck?.checked) return;
+      if (accepted && !canAcceptNotice()) return;
       const choices = { preferences: false, analytics: accepted, marketing: accepted };
       const email = accepted && !noticeAccount ? noticeAddress?.value.trim() : "";
       if (!email) return saveChoices(choices, "cookie_banner", accepted, noticeFeedback);
@@ -519,7 +514,7 @@ if (hasAuthMarker) {
         banner.hidden = false;
         noticeClose.focus();
       } catch {
-        noticeFeedback.textContent = "No se pudo solicitar la confirmación. Vuelve a intentarlo o borra el correo para guardar solo las preferencias de cookies.";
+        noticeFeedback.textContent = "No se pudo solicitar la confirmación. Vuelve a intentarlo o usa Preferencias para guardar solo las preferencias de cookies.";
       } finally {
         emailSaving = false;
         updateNoticeControls();
@@ -527,9 +522,11 @@ if (hasAuthMarker) {
     };
     noticeAddress?.addEventListener("input", () => {
       noticeFeedback.textContent = "";
+      updateNoticeControls();
     });
+    noticeAddress?.addEventListener("change", updateNoticeControls);
+    window.addEventListener("pageshow", updateNoticeControls);
     noticeClose?.addEventListener("click", () => banner?.setAttribute("hidden", ""));
-    noticeCheck?.addEventListener("change", updateNoticeControls);
     acceptButton?.addEventListener("click", () => void saveBannerDecision(true));
     rejectButton?.addEventListener("click", () => void saveBannerDecision(false));
 
@@ -857,6 +854,10 @@ if (hasAuthMarker) {
   .cookie-banner__actions button, .cookie-experiment__panel button { flex: 0 1 auto; }
   .cookie-banner__actions button:not(.cookie-banner__configure),
   .cookie-experiment__panel button { background: #292929; border-color: #838383; }
+  .cookie-banner__actions .cookie-banner__accept:enabled {
+    background: #a92317;
+    border-color: #a92317;
+  }
 
   @keyframes cookie-banner-in {
     from {

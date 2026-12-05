@@ -57,7 +57,6 @@ export default function ReservationForm({
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [customer, setCustomer] = useState(initialCustomer);
   const [address, setAddress] = useState({ ...emptyAddress });
-  const [differentRecipient, setDifferentRecipient] = useState(false);
   const [delivery, setDelivery] = useState<ShirtDelivery>("standard");
   const [challenge, setChallenge] = useState("");
   const [website, setWebsite] = useState("");
@@ -228,7 +227,7 @@ export default function ReservationForm({
         sku: `IE-CAMISETA-IMPERIAL-${item.size}`,
         quantity: item.quantity,
       }));
-      const shippingAddress = { ...address, name: differentRecipient ? address.name : customer.name };
+      const shippingAddress = { ...address, name: customer.name };
       if (!waitlist && !isMainlandAddress(shippingAddress)) {
         throw new Error("Revisa la dirección y comprueba que el código postal coincide con la provincia.");
       }
@@ -346,15 +345,7 @@ export default function ReservationForm({
 
             {!waitlist && (
               <>
-                <label>
-                  Destinatario del envío
-                  <select name="deliveryRecipient" value={differentRecipient ? "other" : "buyer"} disabled={detailsDisabled}
-                    onChange={(event) => setDifferentRecipient(event.currentTarget.value === "other")}>
-                    <option value="buyer">Enviármelo a mí</option>
-                    <option value="other">Enviar a otra persona</option>
-                  </select>
-                </label>
-                <AddressFields value={address} onChange={setAddress} disabled={detailsDisabled} includeRecipient={differentRecipient} />
+                <AddressFields value={address} onChange={setAddress} disabled={detailsDisabled} includeRecipient={false} />
                 {sales && <fieldset class="shirt-checkout__group shirt-checkout__delivery" disabled={detailsDisabled}>
                   <legend>Envío</legend>
                   {SHIRT_DELIVERY_OPTIONS.map((option) => (

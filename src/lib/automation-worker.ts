@@ -10,6 +10,7 @@ import { createCorporateMailClient, sendCorporateMail } from "./customer-mail-se
 import { runContactWelcome } from "./contact-welcome-worker";
 import { beginCommercialSend, completeCommercialSend, failCommercialSend, type CommercialReservation } from "./commercial-mail-coordinator";
 import { recordProviderSuppressed } from "./provider-mail-suppression";
+import { isCommerceIntentKind, type ActivityKind, type CommerceIntent } from "./commerce-intent";
 
 export type AutomationSubject = { user_id: string; email: string; name: string; consent_id: string; marketing_accepted_at: string;
   welcome_at: string; visited_at: string | null; product_at: string | null; cart_at: string | null; checkout_at: string | null;
@@ -77,8 +78,14 @@ async function sentHistory(email: string): Promise<AutomationSent[]> {
 
 export async function automationRuntimeActive() { return Boolean(await approvedRuntime()); }
 
-export async function captureAutomationActivity(userId: string, kind: "site" | "viewed_product" | "cart" | "checkout" | "cart_cleared") {
+export async function captureAutomationActivity(userId: string, kind: ActivityKind, intent?: CommerceIntent) {
   if (optionalEnv("MARKETING_AUTOMATION_CAPTURE_ENABLED") !== "true") return false;
+  if (kind === "cart_observed") return rpc("observe_marketing_cart", { p_user: userId, p_version: LEGAL_DOCUMENT_VERSIONS.cookies });
+  if (isCommerceIntentKind(kind)) {
+    if (!intent && kind !== "checkout") return false;
+    return rpc("record_marketing_commerce_intent", { p_user: userId, p_kind: kind, p_version: LEGAL_DOCUMENT_VERSIONS.cookies,
+      p_stream: intent?.stream ?? null, p_sequence: intent?.sequence ?? null, p_at_ms: intent?.at ?? null });
+  }
   return rpc("record_marketing_automation_activity", { p_user: userId, p_kind: kind, p_version: LEGAL_DOCUMENT_VERSIONS.cookies });
 }
 

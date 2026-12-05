@@ -8,7 +8,7 @@ export default [{
     'src/lib/shirt-checkout-lines.ts','tests/shirt-checkout-lines.test.ts',
     'src/lib/resend-ionos-*.ts','src/pages/api/resend-ionos-maintenance.ts','tests/resend-ionos-*.test.ts','scripts/verify-resend-ionos-sync.mjs',
     'src/lib/owner-shipment-declaration.ts','tests/owner-shipment-declaration.test.ts','scripts/verify-owner-shipment-admin.mjs','scripts/verify-admin-shirt-pricing.mjs',
-    'src/lib/cart.ts','src/lib/ecommerce.ts','src/lib/ga4-reports.ts','tests/cart.test.ts','tests/ga4-reports.test.ts','tests/google-tag-manager.test.ts',
+    'src/lib/cart.ts','src/lib/cart-funnel.ts','src/lib/checkout-funnel.ts','src/lib/commerce-intent.ts','src/lib/ecommerce.ts','src/lib/ga4-reports.ts','tests/cart.test.ts','tests/cart-tracking.test.ts','tests/commerce-intent.test.ts','tests/checkout-funnel.test.ts','tests/ga4-reports.test.ts','tests/google-tag-manager.test.ts',
     'src/lib/purchase-analytics.ts','tests/purchase-analytics.test.ts','tests/google-purchase.test.ts',
     'src/lib/subscription-purchase.ts','src/pages/api/subscriptions/purchase.ts','tests/subscription-purchase.test.ts','tests/google-subscription-purchase.test.ts',
     'src/lib/resend.ts','src/lib/lead-notifications.ts','src/lib/post-delivery*.ts','src/lib/commerce-disputes.ts','src/pages/api/orders/*.ts','tests/post-delivery.test.ts','src/lib/seo-engine*.ts','src/pages/api/seo-maintenance.ts','tests/seo-engine*.test.ts',

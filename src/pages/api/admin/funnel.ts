@@ -3,6 +3,7 @@ import {failure,limited,privateJson,requireAdmin,rpc} from "../../../lib/reserva
 import {readAll} from "../../../lib/admin-data";
 import {summarizeFunnel,type FunnelRun} from "../../../lib/funnel";
 import {getRequiredEnv} from "../../../lib/env";
+import {checkoutFunnelKind} from "../../../lib/checkout-funnel";
 export const prerender=false;
 export const GET:APIRoute=async context=>{
   try{
@@ -23,8 +24,8 @@ export const GET:APIRoute=async context=>{
     let read=0;
     for await(const session of stripe.checkout.sessions.list({created:{gte:Math.floor(since/1000)},limit:100})){
       if(++read>10000)throw Error("AUDIENCE_TOO_LARGE");
-      if(session.metadata?.readiness_check || !session.success_url?.startsWith(site+"/"))continue;
-      const bucket=session.mode==="subscription"&&session.metadata?.termsVersion?checkout.subscriptions:session.metadata?.reservationAttemptId?checkout.shirts:null;
+      const kind=checkoutFunnelKind(session,site);
+      const bucket=kind?checkout[kind]:null;
       if(!bucket)continue;
       bucket.opened++;
       if(session.payment_status==="paid")bucket.paid++;

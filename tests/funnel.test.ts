@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {validFunnel,summarizeFunnel,type FunnelRun} from "../src/lib/funnel";
+import {validFunnel,validFunnelBatch,summarizeFunnel,type FunnelRun} from "../src/lib/funnel";
 import {readFileSync} from "node:fs";
 test("funnel input rejects personal payloads and private or parameterized URLs",()=>{
   const valid={id:"11111111-1111-4111-8111-111111111111",flow:"subscriptions",step:4,page:"/checkout/arcabucero-annual"};
@@ -45,4 +45,39 @@ test("newsletter scheduler includes mail-only queues and analytics retention",()
   assert.match(sql,/public\.email_logs where status='pending'/);
   assert.match(sql,/delete from public\.funnel_runs where created_at<now\(\)-interval '90 days'/);
   assert.match(sql,/revoke all on function public\.record_funnel_step/);
+});
+
+test("cart cohorts separate real pre-Stripe loss, live sessions, incomplete paths and unobserved payment returns",()=>{
+  const now=Date.parse("2026-12-04T12:00:00Z");
+  const row=(id:string,stages:number[],recent=false):FunnelRun=>({id,flow:"cart",stages,
+    created_at:"2026-12-04T10:00:00Z",last_seen_at:recent?"2026-12-04T11:59:00Z":"2026-12-04T10:30:00Z"});
+  const result=summarizeFunnel([row("abandoned",[0,1]),row("stripe-no-return",[0,1,2,3,4]),
+    row("paid",[0,1,2,3,4,5]),row("live",[0,1],true),row("gap",[0,1,4])],now).find(f=>f.flow==="cart")!;
+  assert.deepEqual(result.stages.map(s=>s.count),[5,5,2,2,2,1]);
+  assert.equal(result.stages[1].lost,1);
+  assert.equal(result.stages[4].lost,0);
+  assert.equal(result.stages[4].lossRate,null);
+  assert.equal(result.stages[5].lost,0);
+  assert.equal(result.inProgress,1);
+  assert.equal(result.incompletePaths,1);
+  assert.equal(result.largest?.label,"Carrito con productos");
+});
+
+test("cart stage validation allows actual public cart pages but never private or cross-flow URLs",()=>{
+  const body={id:"11111111-1111-4111-8111-111111111111",flow:"cart",step:5,page:"/reservas"};
+  assert.equal(validFunnel(body),true);
+  assert.equal(validFunnel({...body,page:"/carrito",step:1}),true);
+  assert.equal(validFunnel({...body,page:"/checkout/camiseta-imperial",step:3}),true);
+  for(const page of ["/newsletter","/checkout/arcabucero-annual","/compra/completada","/reservas?cart=1","/reservas/gestionar"])
+    assert.equal(validFunnel({...body,page}),false,page);
+  assert.equal(validFunnel({...body,step:6}),false);
+  assert.equal(validFunnel({...body,email:"private@example.invalid"}),false);
+});
+
+test("a navigation batch admits only bounded distinct observed steps and no identity or private fields",()=>{
+  const body={id:"11111111-1111-4111-8111-111111111111",flow:"cart",steps:[0,1,2],page:"/carrito"};
+  assert.equal(validFunnelBatch(body),true);
+  for(const steps of [[],[0,0],[0,6],[1.5],["1"],[0,1,2,3,4,5,6]]) assert.equal(validFunnelBatch({...body,steps}),false);
+  assert.equal(validFunnelBatch({...body,email:"private@example.invalid"}),false);
+  assert.equal(validFunnelBatch({...body,page:"/reservas#secret"}),false);
 });

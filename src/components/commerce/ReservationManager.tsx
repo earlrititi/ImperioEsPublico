@@ -4,6 +4,7 @@ import { RESERVATION_STATUS, SHIRT_DELIVERY_OPTIONS, SHIRT_PRODUCT_PRICE_CENTS, 
 import { isMainlandAddress } from "../../lib/reservation-validation";
 import {trackFunnel} from "../../lib/funnel-client";
 import { trackConfirmedGooglePurchase } from "../../lib/google-analytics";
+import { trackCartCheckoutStep } from "../../lib/cart-funnel";
 import { changeCart, readCart, saveCart, SHIRT_SIZES, type ShirtSize } from "../../lib/cart";
 import { LEGAL_BUSINESS, LEGAL_LINKS } from "../../config/legal";
 import {
@@ -42,6 +43,7 @@ export default function ReservationManager({ paymentReturn = false }: { paymentR
       notifiedPaid.current = true;
       try {
         if (sessionStorage.getItem("imperio-cart-reservation") === r.id) {
+        void trackCartCheckoutStep(5);
         let cart = readCart();
         for (const item of r.reservation_items ?? []) {
           const size = item.size as ShirtSize;

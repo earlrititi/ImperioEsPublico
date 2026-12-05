@@ -21,7 +21,7 @@ function find(root: Node, className: string): Element[] {
 }
 
 test("Subscription columns render the same comparison rows with a separate Plans header", () => {
-  const root = parseFragment(render(h(Services, {})));
+  const root = parseFragment(render(h(Services, { children: null })));
   const [grid] = find(root, "services-grid");
   assert.ok(grid);
   assert.match(grid.attrs.find(attr => attr.name === "style")?.value ?? "",

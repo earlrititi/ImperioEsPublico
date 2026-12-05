@@ -67,7 +67,7 @@ test("GA stays unloaded without consent, deduplicates views and stops sending af
     addEventListener: (_name: string, callback: (event: {persisted: boolean})=>void) => { restorePage = callback; },
   };
   let restorePage: ((event: {persisted:boolean})=>void) | undefined;
-  const fakeDocument = { cookie: "", referrer: "https://imperioes.com/login?token=private", title: "Camiseta Imperial | Imperio E", documentElement: { dataset: {} },
+  const fakeDocument = { cookie: "", referrer: "https://imperioes.com/login?token=private", title: "Camiseta Imperial | Imperio E", documentElement: { dataset: {}, hasAttribute: () => false },
     createElement: () => ({ dataset: {} }), head: { appendChild: (s: typeof scripts[number]) => scripts.push(s) } };
   const previousWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
   const previousDocument = Object.getOwnPropertyDescriptor(globalThis, "document");

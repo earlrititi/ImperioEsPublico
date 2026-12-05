@@ -1,7 +1,8 @@
 <script>
-  import {trackFunnel,clearFunnel} from "../lib/funnel-client";
+  import {trackFunnel,clearFunnel,resumeFunnel} from "../lib/funnel-client";
   import {FUNNEL_PAGES,type FunnelFlow} from "../lib/funnel";
   if(FUNNEL_PAGES.test(location.pathname)){
+    for (const flow of ["manifesto","newsletter","subscriptions","shirts","cart"] as const) void resumeFunnel(flow);
     const watched=new WeakSet<Element>();
     const forms="[data-funnel-flow],form[data-checkout-contract]";
     const targets=`${forms},[data-funnel-newsletter],[data-funnel-manifesto],[data-funnel-shirts],a[href*='/checkout/arcabucero-'],a[href*='/checkout/maestre-campo-'],a[href*='/suscribirse'],a[href='/reservas'],a[data-reserve]`;

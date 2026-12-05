@@ -3,6 +3,8 @@ import { LEGAL_DOCUMENT_VERSIONS } from "../config/legal";
 import { INDEXABLE_STATIC_ROUTES } from "./seo";
 import { ecommercePayload, googlePurchasePayload, type CommerceEvent, type GooglePurchase } from "./ecommerce";
 import type { CartItem } from "./cart";
+import { trackCartCheckoutStep, trackCartObserved } from "./cart-funnel";
+import { currentCommerceIntent, isCommerceIntentKind, nextCommerceIntent, type ActivityKind } from "./commerce-intent";
 
 const hosts = ["imperioes.com", "www.imperioes.com"];
 const publicPaths = new Set([
@@ -25,6 +27,7 @@ export function canTrackGooglePage(href: string): boolean {
       if (/^utm_(source|medium|campaign|content|term)$/.test(key) && /^[a-zA-Z0-9_-]{1,100}$/.test(value)) continue;
       if (key === "size" && ["S", "M", "L", "XL", "XXL"].includes(value)) continue;
       if (key === "cart" && value === "1" && path === "/reservas") continue;
+      if (key === "quantity" && path === "/reservas" && /^[1-9]\d{0,4}$/.test(value)) continue;
       if (key === "fbclid" && /^[a-zA-Z0-9_-]{1,500}$/.test(value)) continue;
       return false;
     }
@@ -86,6 +89,22 @@ function allowed() {
     canTrackGooglePage(window.location.href);
 }
 
+export function canTrackCommercePage(href: string): boolean {
+  try {
+    const url = new URL(href);
+    if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) return false;
+    // Same-origin capture also works on the isolated test site; it never loads
+    // a third-party SDK there or forwards a private return URL.
+    const path = url.pathname === "/checkout/camiseta-imperial" ? "/reservas" : url.pathname;
+    return canTrackGooglePage(`https://imperioes.com${path}${url.search}${url.hash}`);
+  } catch { return false; }
+}
+
+function ownActivityAllowed() {
+  return typeof window !== "undefined" && Boolean(readSavedConsent(LEGAL_DOCUMENT_VERSIONS.cookies)?.analytics) &&
+    canTrackCommercePage(window.location.href);
+}
+
 function pageFields() {
   return googlePageFields(window.location.href, document.referrer, document.title) ?? googlePurchasePageFields(window.location.href)!;
 }
@@ -136,11 +155,37 @@ function recordPageView() {
   trackAutomationActivity("site");
 }
 
-export function trackAutomationActivity(kind: "site" | "viewed_product" | "cart" | "cart_cleared") {
-  if (!allowed()) return;
+let lastIntent: { kind: ActivityKind; stream: string; sequence: number; task: Promise<void> } | null = null;
+const independentActivity = new Map<string, Promise<void>>();
+export function trackAutomationActivity(kind: ActivityKind) {
+  if (!ownActivityAllowed()) return Promise.resolve();
+  const ordered = isCommerceIntentKind(kind);
+  const current = ordered ? currentCommerceIntent() : null;
+  if (ordered && lastIntent?.kind === kind && current?.stream === lastIntent.stream &&
+      current.sequence === lastIntent.sequence) return lastIntent.task;
+  if (!ordered && independentActivity.has(kind)) return independentActivity.get(kind)!;
+  const intent = ordered ? nextCommerceIntent() : undefined;
+  const payload = JSON.stringify(intent ? { kind, intent } : { kind });
   // Identity, email opt-in and activation are checked independently on our server.
-  void fetch("/api/marketing/activity", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ kind }), keepalive: true }).catch(() => {});
+  // Every intent starts immediately, including clear and checkout. Its logical
+  // cursor lets SQL discard late requests without delaying a page navigation.
+  const send = async () => {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      if (!ownActivityAllowed()) return;
+      try {
+        const response = await fetch("/api/marketing/activity", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" },
+          body: payload, keepalive: true, signal: AbortSignal.timeout(3000) });
+        if (response.ok || response.status < 500) return;
+      } catch { /* Retry a transient failure once, never block the purchase. */ }
+    }
+  };
+  const task = send().catch(() => {}).finally(() => {
+    if (ordered && lastIntent?.task === task) lastIntent = null;
+    if (!ordered && independentActivity.get(kind) === task) independentActivity.delete(kind);
+  });
+  if (intent) lastIntent = { kind, stream: intent.stream, sequence: intent.sequence, task };
+  else independentActivity.set(kind, task);
+  return task;
 }
 
 export function applyGoogleConsent(granted: boolean, id: string, gtmId = "") {
@@ -243,9 +288,18 @@ export function trackGoogleEvent(event: string, details: Record<string, string |
 
 export function trackGoogleCommerce(event: CommerceEvent, items: CartItem[]): boolean {
   const payload = ecommercePayload(event, items, Date.now());
-  if (!payload || !installed || !allowed()) return false;
-  (window as AnalyticsWindow).gtag?.("event", event, { ...pageFields(), ...payload, send_to: measurementId });
-  if (event === "view_item") trackAutomationActivity("viewed_product");
-  if (event === "add_to_cart") trackAutomationActivity("cart");
+  if (!payload || !ownActivityAllowed()) return false;
+  // Our consented, first-party record must not depend on Google being configured,
+  // installed or reachable. The API resolves the identity rather than the payload.
+  if (event === "view_item") void trackAutomationActivity("viewed_product");
+  if (event === "add_to_cart" || event === "view_cart") {
+    void trackAutomationActivity(event === "add_to_cart" ? "cart" : "cart_observed");
+    void trackCartObserved(true);
+  }
+  if (event === "begin_checkout") {
+    void trackAutomationActivity("checkout");
+    if (window.location.pathname === "/carrito") void trackCartCheckoutStep(2);
+  }
+  if (installed && allowed()) (window as AnalyticsWindow).gtag?.("event", event, { ...pageFields(), ...payload, send_to: measurementId });
   return true;
 }

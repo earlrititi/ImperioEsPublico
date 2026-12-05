@@ -14,6 +14,7 @@ import { EMAIL_MARKETING_CONSENT } from "../../config/email-marketing";
 import { readCart, SHIRT_SIZES, type CartItem, type ShirtSize } from "../../lib/cart";
 import { trackFunnel } from "../../lib/funnel-client";
 import { trackGoogleCommerce } from "../../lib/google-analytics";
+import { trackCartCheckoutStep } from "../../lib/cart-funnel";
 import type { readPublicInventory } from "../../lib/public-inventory";
 import { isMainlandAddress, type ShippingAddress } from "../../lib/reservation-validation";
 import { attributedPath, socialEvent } from "../../lib/social-attribution";
@@ -150,6 +151,7 @@ export default function ReservationForm({
     });
     void trackFunnel("shirts", 5, "/reservas");
     if (typeof data.url === "string" && data.url) {
+      if (fromCart) void trackCartCheckoutStep(4);
       window.location.assign(data.url);
       return;
     }
@@ -188,6 +190,7 @@ export default function ReservationForm({
     paymentElement.current = element;
     paymentActions.current = loaded.actions;
     element.on("ready", () => {
+      if (fromCart) void trackCartCheckoutStep(4);
       setMessage("");
       setPaymentReady(true);
       element.focus();
@@ -257,6 +260,7 @@ export default function ReservationForm({
         void trackFunnel("shirts", 4);
       }
       if (fromCart) {
+        void trackCartCheckoutStep(3);
         try { sessionStorage.setItem("imperio-cart-reservation", result.id); } catch { /* The order is still available. */ }
       }
       const manage = attributedPath(result.url);

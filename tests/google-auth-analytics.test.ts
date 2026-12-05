@@ -16,7 +16,7 @@ test("confirmed auth measurement stays public, consent-bound, minimal and dedupl
     localStorage: { getItem: (key: string) => storage.get(key) ?? null, setItem: (key: string, value: string) => storage.set(key, value) },
     gtag: (...args: unknown[]) => calls.push(args), addEventListener() {} } });
   Object.defineProperty(globalThis, "document", { configurable: true, value: { cookie: "", referrer: "https://imperioes.com/login?next=/admin",
-    title: "Tienda", documentElement: { dataset: {} }, createElement: () => ({ dataset: {} }), head: { appendChild: (script: unknown) => scripts.push(script) } } });
+    title: "Tienda", documentElement: { dataset: {}, hasAttribute: () => false }, createElement: () => ({ dataset: {} }), head: { appendChild: (script: unknown) => scripts.push(script) } } });
   Object.defineProperty(globalThis, "fetch", { configurable: true, value: async () => new Response(null, { status: 204 }) });
   try {
     applyGoogleConsent(false, "G-VDMP7TKMNY");

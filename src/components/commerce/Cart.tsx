@@ -3,6 +3,7 @@ import { changeCart, readCart, saveCart, type CartItem } from "../../lib/cart";
 import { formatMoney, SHIRT_PRODUCT_PRICE_CENTS } from "../../config/commerce";
 import { attributedPath } from "../../lib/social-attribution";
 import { trackAutomationActivity, trackGoogleCommerce } from "../../lib/google-analytics";
+import { trackCartObserved } from "../../lib/cart-funnel";
 
 export default function Cart() {
   const [items, setItems] = useState<CartItem[]>([]), [ready, setReady] = useState(false), [error, setError] = useState("");
@@ -20,7 +21,11 @@ export default function Cart() {
     const sync = () => { setItems(readCart()); setReady(true); };
     sync(); window.addEventListener("imperio:cart", sync);
     let measured = false;
-    const measure = () => { if (!measured) measured = trackGoogleCommerce("view_cart", readCart()); };
+    const measure = () => {
+      const current = readCart();
+      if (!current.length) { void trackCartObserved(false); void trackAutomationActivity("cart_cleared"); }
+      else if (!measured) measured = trackGoogleCommerce("view_cart", current);
+    };
     measure(); window.addEventListener("imperio:cookie-consent", measure);
     return () => { active = false; clearInterval(timer); window.removeEventListener("imperio:cart", sync); window.removeEventListener("imperio:cookie-consent", measure); };
   }, []);

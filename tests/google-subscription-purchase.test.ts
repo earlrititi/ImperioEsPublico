@@ -12,7 +12,7 @@ test("a first subscription return initializes only after consent and verified re
   Object.defineProperty(globalThis, "window", { configurable: true, value: { location, dataLayer: queue, addEventListener() {},
     localStorage: { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => values.set(key, value) } } });
   Object.defineProperty(globalThis, "document", { configurable: true, value: { cookie: "", title: "Private subscriber",
-    referrer: "https://checkout.stripe.com/private", documentElement: { dataset: {} },
+    referrer: "https://checkout.stripe.com/private", documentElement: { dataset: {}, hasAttribute: () => false },
     createElement: () => ({ dataset: {} }), head: { appendChild: (script: unknown) => scripts.push(script) } } });
   const receipt = { transaction_id: `ie_${"a".repeat(64)}`, currency: "EUR", value: 31.4, tax: 6.59, shipping: 0,
     items: [{ item_id: "IE-MAESTRE-ANNUAL", item_variant: "maestre-campo-annual", item_category: "Suscripciones", quantity: 1, price: 31.4 }] };

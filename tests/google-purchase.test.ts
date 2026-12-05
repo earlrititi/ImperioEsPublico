@@ -29,7 +29,7 @@ test("purchase waits for loaded tags and consent, has no page view/PII and dedup
   const location = new URL("https://imperioes.com/compra/completada");
   const fakeWindow = { location, dataLayer: queue, addEventListener() {}, localStorage: {
     getItem: (k: string) => storage.get(k) ?? null, setItem: (k: string, v: string) => storage.set(k, v) } };
-  const fakeDocument = { cookie: "", title: "Private customer", referrer: "https://imperioes.com/reservas/gestionar?token=secret", documentElement: { dataset: {} },
+  const fakeDocument = { cookie: "", title: "Private customer", referrer: "https://imperioes.com/reservas/gestionar?token=secret", documentElement: { dataset: {}, hasAttribute: () => false },
     createElement: () => ({ dataset: {} }), head: { appendChild: (s: unknown) => scripts.push(s) } };
   const oldWindow = Object.getOwnPropertyDescriptor(globalThis, "window"), oldDocument = Object.getOwnPropertyDescriptor(globalThis, "document");
   Object.defineProperty(globalThis, "window", { value: fakeWindow, configurable: true });

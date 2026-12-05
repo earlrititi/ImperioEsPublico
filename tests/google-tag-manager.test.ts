@@ -8,7 +8,7 @@ test("GTM uses basic consent, one container, no second direct GA SDK and revocab
   let consent: string | null = null;
   const queue: unknown[] = [], scripts: any[] = [];
   const fakeWindow = { location: new URL("https://imperioes.com/carrito"), localStorage: { getItem: () => consent }, dataLayer: queue, addEventListener() {} };
-  const fakeDocument = { cookie: "", referrer: "", title: "Carrito | Imperio E", documentElement: { dataset: {} }, createElement: () => ({ dataset: {} }), head: { appendChild: (s: unknown) => scripts.push(s) } };
+  const fakeDocument = { cookie: "", referrer: "", title: "Carrito | Imperio E", documentElement: { dataset: {}, hasAttribute: () => false }, createElement: () => ({ dataset: {} }), head: { appendChild: (s: unknown) => scripts.push(s) } };
   const oldWindow = Object.getOwnPropertyDescriptor(globalThis, "window"), oldDocument = Object.getOwnPropertyDescriptor(globalThis, "document");
   Object.defineProperty(globalThis, "window", { value: fakeWindow, configurable: true });
   Object.defineProperty(globalThis, "document", { value: fakeDocument, configurable: true });

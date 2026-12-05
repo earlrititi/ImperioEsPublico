@@ -57,7 +57,7 @@ test("SDK stays unloaded before consent, records only public events and stops on
   const oldDocument = Object.getOwnPropertyDescriptor(globalThis, "document");
   Object.defineProperty(globalThis, "window", { configurable: true, value: fakeWindow });
   Object.defineProperty(globalThis, "document", { configurable: true, value: {
-    cookie: "", referrer: "", documentElement: { dataset: {} },
+    cookie: "", referrer: "", documentElement: { dataset: {}, hasAttribute: () => false },
     createElement: () => ({ dataset: {} }), head: { appendChild: (script: typeof scripts[number]) => scripts.push(script) },
   } });
   try {

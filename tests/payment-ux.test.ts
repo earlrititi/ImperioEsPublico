@@ -7,11 +7,11 @@ import ReservationForm from "../src/components/commerce/ReservationForm";
 import { AddressFields, emptyAddress } from "../src/components/commerce/shared";
 import SubscriptionConfirmation from "../src/components/commerce/SubscriptionConfirmation";
 
-test("Shirt contact is collected once and a separate recipient is optional", () => {
+test("Shirt contact is collected once without a separate recipient selector", () => {
   const html = render(h(ReservationForm, { initialCustomer: { name: "Cliente Prueba", email: "fixture@example.invalid" } }));
   assert.equal((html.match(/autocomplete="name"/g) ?? []).length, 1);
   assert.doesNotMatch(html, /autocomplete="shipping name"/);
-  assert.match(html, /Enviar a otra persona/);
+  assert.doesNotMatch(html, /deliveryRecipient|Destinatario del envío|Enviar a otra persona/);
   assert.equal((html.match(/type="checkbox"/g) ?? []).length, 2);
   assert.match(html, /value="Cliente Prueba"/);
   assert.match(html, /value="fixture@example.invalid"/);

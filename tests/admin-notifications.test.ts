@@ -17,6 +17,15 @@ test("Lead notices distinguish requests from paid subscriptions without exposing
   assert.doesNotMatch(notice.text, /password|contraseña|token|https?:/);
 });
 
+test("Cookie banner lead notices identify the home banner and reach the admin inbox", () => {
+  const notice = leadNotification({ kind: "cookie_banner", email: "lector@example.invalid" });
+  assert.equal(ADMIN_NOTIFICATION_EMAIL, "earlrititi@gmail.com");
+  assert.match(notice.subject, /Nuevo lead desde banner de inicio/);
+  assert.match(notice.text, /lector@example.invalid/);
+  assert.match(notice.text, /consentimientos aceptados/);
+  assert.doesNotMatch(notice.text, /password|contraseña|token|https?:/);
+});
+
 test("Reservation notice includes address, sizes and total quantity without private links", () => {
   const notice = reservationNotification({
     number: "RES-TEST", status: "RESERVED", customer_name: "Cliente Prueba",

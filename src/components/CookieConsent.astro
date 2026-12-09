@@ -485,10 +485,28 @@ if (hasAuthMarker) {
       }
     };
 
+    const registerBannerLead = async (email) => {
+      try {
+        const response = await fetch("/api/marketing/cookie-banner-lead", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email }),
+          keepalive: true,
+          signal: AbortSignal.timeout(10000),
+        });
+        if (!response.ok) console.warn("cookie-banner-lead failed", response.status);
+      } catch (error) {
+        // Consent is still recorded locally if the admin notice cannot be sent.
+        console.warn("cookie-banner-lead failed", error);
+      }
+    };
+
     const saveBannerDecision = async (accepted) => {
       if (emailSaving) return;
       if (accepted && !canAcceptNotice()) return;
-      const choices = { preferences: false, analytics: accepted, marketing: accepted };
+      const choices = accepted
+        ? { preferences: true, analytics: true, marketing: true }
+        : { preferences: false, analytics: false, marketing: false };
       const email = accepted && !noticeAccount ? noticeAddress?.value.trim() : "";
       if (!email) return saveChoices(choices, "cookie_banner", accepted, noticeFeedback);
       if (!noticeAddress.reportValidity()) return;
@@ -497,6 +515,7 @@ if (hasAuthMarker) {
       updateNoticeControls();
       noticeFeedback.textContent = "";
       try {
+        await registerBannerLead(email);
         const response = await fetch("/api/marketing/notice", {
           method: "POST",
           headers: { "Content-Type": "application/json" },

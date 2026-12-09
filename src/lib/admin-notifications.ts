@@ -32,17 +32,21 @@ export function paidOrderNotification(order: {
 }
 
 export function leadNotification(params: {
-  kind: "registration" | "manifesto" | "newsletter" | "subscription_interest";
+  kind: "registration" | "manifesto" | "newsletter" | "subscription_interest" | "cookie_banner";
   email: string; name?: string; plan?: string;
 }) {
-  const label = params.kind === "newsletter" ? "Solicitud de newsletter y PDF" : params.kind === "manifesto" ? "Solicitud del manifiesto"
-    : params.kind === "subscription_interest" ? "Checkout de suscripción pendiente de pago" : "Registro gratuito PIQUERO confirmado (no es una suscripción de pago)";
+  const label = params.kind === "newsletter" ? "Solicitud de newsletter y PDF"
+    : params.kind === "manifesto" ? "Solicitud del manifiesto"
+    : params.kind === "subscription_interest" ? "Checkout de suscripción pendiente de pago"
+    : params.kind === "cookie_banner" ? "Nuevo lead desde banner de inicio"
+    : "Registro gratuito PIQUERO confirmado (no es una suscripción de pago)";
   return {
     subject: `${label}: Imperio Español`,
     text: [label, `Nombre: ${params.name || "No facilitado"}`, `Correo: ${params.email}`,
       params.plan ? `Plan: ${params.plan}` : null,
       params.kind === "subscription_interest" ? "El pago todavía no está confirmado." : null,
       params.kind === "registration" ? "Correo confirmado en Supabase. No se ha cobrado una suscripción. La confirmacion no implica consentimiento comercial." : null,
+      params.kind === "cookie_banner" ? "Lead capturado al aceptar el banner de inicio (consentimientos aceptados)." : null,
     ].filter(Boolean).join("\n"),
   };
 }

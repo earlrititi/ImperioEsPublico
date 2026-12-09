@@ -30,7 +30,7 @@ Este documento diferencia implementacion tecnica verificable de cuestiones que r
 | Envases | Marcador de revision externa previo a ventas | `src/config/products.ts` | Revision empresarial/legal externa |
 | Newsletter | No existe captacion de marketing; el manifiesto lo excluye expresamente | `src/pages/manifiesto.astro` | N/A mientras no se active newsletter |
 | Baja de newsletter | No procede sin lista de marketing activa | N/A | N/A |
-| Comentarios y denuncias DSA | Foro y comentarios no estan activos ni contratados | `src/pages/foro.astro`, `src/pages/comunidad.astro` | Pendiente antes de activar comentarios |
+| Comentarios y denuncias DSA | Lectura pública, respuestas por suscripción y enlace a contacto desde cada tema | `src/pages/foro.astro`, `src/components/forum/ForumInterior.astro` | Revisión del procedimiento de moderación pendiente |
 | Contacto | Validacion servidor, honeypot, escape, origen y rate limiting | `src/pages/api/contact.ts` | Migracion aplicada en produccion |
 | Seguridad de secretos | Variables privadas solo en servidor; `.env.local` ignorado | `.env.example`, `src/lib` | Implementado tecnicamente |
 | RLS y privilegios | Lectura por propietario y actualizacion limitada de perfil | `supabase/migrations/008_restrict_profile_updates.sql` | Aplicado en produccion |

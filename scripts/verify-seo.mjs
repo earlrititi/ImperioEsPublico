@@ -94,7 +94,7 @@ for (const url of locations) {
   }
   report.pages.push({ url, status: response.status, article: Boolean(article), bytes: Buffer.byteLength(body) });
 }
-for (const route of ["/archivo", "/foro", "/comunidad", "/biblioteca", "/ensayos", "/presente", "/efemerides", "/rutas", "/login", "/registro", "/biblioteca?category=efemeride", "/papeles-y-tratados?q=Felipe"]) {
+for (const route of ["/archivo", "/foro?actividad=1", "/comunidad", "/biblioteca", "/ensayos", "/presente", "/efemerides", "/rutas", "/login", "/registro", "/biblioteca?category=efemeride", "/papeles-y-tratados?q=Felipe"]) {
   const { body } = await request(route);
   assert.ok(attr(find(parse(body), "meta", "name", "robots")[0], "content")?.includes("noindex"), route);
   assert.ok(!locations.includes(`${origin}${route}`), route);

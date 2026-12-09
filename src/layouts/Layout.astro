@@ -23,7 +23,7 @@ interface Props {
   footerVariant?: "light" | "dark";
   showFooter?: boolean;
   showCookieConsent?: boolean;
-  navigation?: "persistent" | "home";
+  navigation?: "persistent" | "home" | "forum";
   structuredData?: Record<string, unknown> | Record<string, unknown>[];
   ogType?: "website" | "article";
   publishedAt?: string;
@@ -140,7 +140,7 @@ const jsonLd = {
   <body>
     <noscript><style is:global>.fade-in-up, .reveal { opacity: 1 !important; transform: none !important; }</style></noscript>
     <a class="skip-link" href="#main-content">Saltar al contenido</a>
-    <GlobalHomeMark />
+    {navigation !== "forum" && <GlobalHomeMark />}
     {navigation === "persistent" && <Navigation persistent />}
     <div id="main-content" tabindex="-1">
       <slot />
@@ -154,7 +154,7 @@ const jsonLd = {
     <ClientRuntime />
     {!noindex && <InteractionTracker />}
     <FunnelTracker />
-    {!consentExperiment && <TshirtLeadPopup />}
+    {!consentExperiment && navigation !== "forum" && <TshirtLeadPopup />}
     {showCookieConsent && <CookieConsent experiment={consentExperiment} />}
     <script>
       import { readCart } from "../lib/cart";

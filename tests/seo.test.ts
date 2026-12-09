@@ -66,13 +66,14 @@ test("the default editorial author is public and verifiable", () => {
 });
 
 test("unfinished and private destinations are not in the static sitemap allowlist", () => {
-  for (const route of ["/foro", "/archivo", "/comunidad", "/cuenta", "/login", "/registro", "/reservas", "/ensayos"]) {
+  for (const route of ["/archivo", "/comunidad", "/cuenta", "/login", "/registro", "/reservas", "/ensayos"]) {
     assert.ok(!INDEXABLE_STATIC_ROUTES.includes(route));
   }
 });
 
 test("the Imperio español pillar is an approved indexable destination", () => {
   assert.ok(INDEXABLE_STATIC_ROUTES.includes("/imperio-espanol"));
+  assert.ok(INDEXABLE_STATIC_ROUTES.includes("/foro"));
 });
 
 test("reference pages only link existing catalogue entries and do not replace existing routes", () => {

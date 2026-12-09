@@ -1,8 +1,118 @@
 ---
-import InWorkPage from "../components/InWorkPage.astro";
----
+import Layout from "../layouts/Layout.astro";
+import Icon from "../components/forum/ForumIcon.astro";
+import Dashboard from "../components/forum/ForumDashboard.astro";
+import Interior from "../components/forum/ForumInterior.astro";
+import { forumCategory, topicUrl } from "../config/forum";
+import { BRAND } from "../config/brand";
+import { SITE } from "../config/site";
+import { forumUser, isForumId, loadConversation, loadForum, publishForumPost } from "../lib/forum";
+import { privateAuthHeaders } from "../lib/auth-forms";
+import { canAccessArcabucero, canAccessMaestreCampo, getSubscriptionByUserId } from "../lib/subscriptions";
+import "../styles/forum.css";
 
-<InWorkPage
-  title="Foro"
-  seoTitle="Foro de historia y conversación cultural | Imperio Español"
-/>
+privateAuthHeaders(Astro.response.headers);
+const params = Astro.url.searchParams;
+const creating = params.get("nuevo") === "1";
+const activity = params.get("actividad") === "1";
+const interior = creating || activity || ["tema", "q", "categoria"].some(key => params.has(key));
+const [{ topics, writable }, user] = await Promise.all([loadForum(), forumUser(Astro)]);
+const topic = !creating && params.has("tema") ? topics.find(item => item.id === params.get("tema")) : undefined;
+let problem = "";
+let form = new URLSearchParams();
+let conversation: Awaited<ReturnType<typeof loadConversation>> | null = null;
+if (topic) {
+  try { conversation = await loadConversation(topic.id, writable); }
+  catch { problem = "No se ha podido cargar la conversación. Vuelve a intentarlo en unos instantes."; Astro.response.status = 503; }
+} else if (!creating && params.has("tema")) {
+  const unavailable = !writable && isForumId(params.get("tema")!);
+  Astro.response.status = unavailable ? 503 : 404;
+  if (unavailable) problem = "La actividad de los miembros está temporalmente fuera de línea. Vuelve a intentar abrir este tema en unos minutos.";
+} else if (!creating && params.has("categoria") && !forumCategory(params.get("categoria")!)) {
+  Astro.response.status = 404;
+}
+const returnUrl = encodeURIComponent(Astro.url.pathname + Astro.url.search);
+let canPublish = false;
+let planUnavailable = false;
+if (user && writable && (creating || topic)) {
+  try {
+    const subscription = await getSubscriptionByUserId(user.id);
+    canPublish = creating ? canAccessMaestreCampo(subscription ?? {}) : canAccessArcabucero(subscription ?? {});
+  } catch {
+    planUnavailable = true;
+  }
+}
+if (Astro.request.method === "POST") {
+  const request = Astro.request;
+  if (request.headers.get("origin") !== Astro.url.origin) return new Response("Origen no válido.", { status: 403 });
+  if (!creating && !topic) return new Response("Tema no encontrado.", { status: 404 });
+  if (!writable) { problem = "La publicación está temporalmente desactivada."; Astro.response.status = 503; }
+  else if (!user) return Astro.redirect(`/login?next=${returnUrl}`, 303);
+  else if (planUnavailable) { Astro.response.status = 503; }
+  else if (!canPublish) { Astro.response.status = 403; }
+  else if (!request.headers.get("content-type")?.startsWith("application/x-www-form-urlencoded")) return new Response("Formato no válido.", { status: 415 });
+  else {
+    try {
+      if (Number(request.headers.get("content-length")) > 65536) return new Response("Mensaje demasiado largo.", { status: 413 });
+      const body = await request.text();
+      if (body.length > 65536) return new Response("Mensaje demasiado largo.", { status: 413 });
+      form = new URLSearchParams(body);
+      const result = await publishForumPost(request, form, user.id, topic?.id ?? null);
+      if (result.id) return Astro.redirect(topicUrl(result.id) + (topic ? `#respuesta-${form.get("submission")}` : ""), 303);
+      problem = result.error ?? "No se pudo publicar.";
+      Astro.response.status = result.status ?? 400;
+    } catch { problem = "No se pudo confirmar la publicación. Conserva el mensaje y vuelve a intentarlo."; Astro.response.status = 503; }
+  }
+}
+const pageTitle = topic?.title ?? (creating ? "Nuevo tema" : activity ? "Actividad reciente" : params.has("q") ? "Buscar temas" : forumCategory(params.get("categoria") ?? "")?.title);
+---
+<Layout title={pageTitle ? `${pageTitle} · Foro | Imperio Español` : "Foro de historia y cultura | Imperio Español"}
+  description="Foro de Imperio Español. Conversaciones sobre historia, cartografía y lecturas del mundo hispánico."
+  navigation="forum" showFooter={false} noindex={interior || !writable}>
+  <div class="forum-page">
+    <header class="forum-top">
+      <div class="forum-wrap forum-top-inner">
+        <a class="forum-brand" href="/" aria-label="Imperio Español, inicio">
+          <img src={BRAND.navbarLogo.svg} width="34" height="32" alt="" />
+          <img class="forum-wordmark" src="/images/imperio-espanol-wordmark.svg" width="103" height="27" alt="Imperio Español" />
+        </a>
+        <nav class="forum-nav" aria-label="Navegación principal">
+          <a class="is-current" href="/foro"><Icon name="messages" size={16}/>Foro</a>
+          <a href="/papeles-y-tratados"><Icon name="book" size={16}/>Artículos</a>
+          <a href="/tienda"><Icon name="store" size={16}/>Tienda</a>
+        </nav>
+        <div class="forum-account">{user ? <a href="/cuenta"><Icon name="user" size={16}/>Mi cuenta</a> : <>
+          <a href={`/login?next=${returnUrl}`}><Icon name="user" size={15}/><span>Iniciar sesión</span></a>
+          <a class="forum-primary" href={`/registro?next=${returnUrl}`}>Registrarse</a>
+        </>}</div>
+      </div>
+    </header>
+    <main class="forum-main">
+      <section class:list={["forum-masthead", interior && "is-compact"]} aria-labelledby="foro-title">
+        <div class="forum-masthead-art"><img src="/images/articulos/comercio-indias-1024.webp" alt="" width="1024" height="716" fetchpriority="high"/></div>
+        <div class="forum-wrap forum-masthead-inner">
+          <div class="forum-kicker"><span></span>Comunidad histórica</div>
+          <h1 id="foro-title">Foro del <em>Imperio</em></h1>
+          {!interior && <p>Un lugar de encuentro para quienes leen, investigan y conversan<br class="forum-wide-break"/> sobre la historia del mundo hispánico.</p>}
+        </div>
+      </section>
+      <div class="forum-toolbar"><div class="forum-wrap forum-toolbar-inner">
+        <nav class="forum-tabs" aria-label="Secciones del foro">
+          <a class:list={[!activity && "is-current"]} aria-current={!interior ? "page" : undefined} href="/foro"><Icon name="grid" size={16}/>Índice del foro</a>
+          <a class:list={[activity && "is-current"]} aria-current={activity ? "page" : undefined} href="/foro?actividad=1"><Icon name="activity" size={17}/>Actividad reciente</a>
+        </nav>
+        <form action="/foro" method="get" role="search" class="forum-search"><Icon name="search" size={16}/>
+          <input type="search" name="q" aria-label="Buscar en el foro" placeholder="Buscar en el foro…" value={params.get("q") ?? ""} maxlength="160"/>
+          <button type="submit" aria-label="Buscar"><Icon name="next" size={16}/></button>
+        </form>
+      </div></div>
+      <div class="forum-wrap forum-content">
+        {interior ? <Interior topics={topics} writable={writable} signedIn={Boolean(user)} canPublish={canPublish} planUnavailable={planUnavailable} conversation={conversation} problem={problem} form={form} /> : <Dashboard topics={topics} writable={writable} />}
+      </div>
+    </main>
+    <footer class="forum-footer"><div class="forum-wrap forum-footer-inner">
+      <a href="/" class="forum-footer-brand"><img src={BRAND.navbarLogo.svg} alt="" width="25" height="24"/>Imperio Español</a>
+      <nav aria-label="Pie del foro"><a href="/contacto">Contacto</a><a href="/legal/privacidad">Privacidad</a><button type="button" data-cookie-settings-trigger>Cookies</button><a href={SITE.sameAs[0]} rel="me">Instagram</a></nav>
+    </div></footer>
+  </div>
+</Layout>

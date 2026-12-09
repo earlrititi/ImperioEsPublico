@@ -1,0 +1,83 @@
+---
+import { categoryUrl, forumCategories, forumCategory, forumDate, searchForum, topicUrl, type ForumReply, type ForumTopic } from "../../config/forum";
+import Icon from "./ForumIcon.astro";
+
+interface Props {
+  topics: ForumTopic[];
+  writable: boolean;
+  signedIn: boolean;
+  canPublish: boolean;
+  planUnavailable: boolean;
+  conversation: { body: string; replies: ForumReply[] } | null;
+  problem: string;
+  form: URLSearchParams;
+}
+const { topics, writable, signedIn, canPublish, planUnavailable, conversation, problem, form } = Astro.props;
+const params = Astro.url.searchParams;
+const creating = params.get("nuevo") === "1";
+const detail = !creating && params.has("tema");
+const searching = !detail && params.has("q");
+const category = forumCategory(params.get("categoria") ?? "");
+const topic = detail ? topics.find(item => item.id === params.get("tema")) : undefined;
+const query = params.get("q")?.trim() ?? "";
+const list = searching ? (query ? searchForum(topics, query) : []) : category ? topics.filter(item => item.category_id === category.id) : topics;
+const missing = detail ? !topic : !creating && params.has("categoria") && !category;
+const title = creating ? "Nuevo tema" : missing ? (problem ? "Tema no disponible" : "Contenido no encontrado") : detail ? topic!.title
+  : searching ? "Resultados de búsqueda" : category?.title ?? "Actividad reciente";
+const nextUrl = encodeURIComponent(Astro.url.pathname + Astro.url.search);
+const postForm = creating || (detail && topic && conversation);
+const submission = form.get("submission") || crypto.randomUUID();
+---
+<div class="forum-interior">
+  <a class="forum-back" href="/foro"><Icon name="back" size={16}/>Índice del foro</a>
+  <section class="forum-panel forum-interior-panel">
+    {topic && <a class="forum-category-label" href={categoryUrl(topic.category_id)}>{forumCategory(topic.category_id)?.title}</a>}
+    <div class="forum-section-title"><h2>{title}</h2>
+      {category && !creating && category.id !== "normas" && <a class="forum-primary" href={`/foro?nuevo=1&categoria=${category.id}`}><Icon name="plus" size={16}/>Nuevo tema</a>}
+    </div>
+    {problem && <p class="forum-error" role="alert">{problem}</p>}
+    {missing && !problem && <p>Este contenido no está disponible. Puedes volver al índice para explorar las categorías.</p>}
+    {topic && conversation && <>
+      <div class="forum-byline"><Icon name="feather" size={16}/><strong>{topic.signature}</strong><time datetime={topic.created_at}>{forumDate(topic.created_at)}</time></div>
+      <div class="forum-post-body">{conversation.body.split(/\r?\n\s*\n/).map(paragraph => <p>{paragraph}</p>)}</div>
+      <a class="forum-text-link" href="/contacto">Avisar a la redacción sobre este tema</a>
+      <section class="forum-replies" id="respuestas">
+        <h3>Respuestas <span>{conversation.replies.length}</span></h3>
+        {conversation.replies.length ? conversation.replies.map(reply => <article id={`respuesta-${reply.id}`}>
+          <div class="forum-byline"><Icon name="user" size={16}/><strong>{reply.signature}</strong><time datetime={reply.created_at}>{forumDate(reply.created_at)}</time></div>
+          <p>{reply.body}</p>
+        </article>) : <p>Aún no hay respuestas a este tema.</p>}
+      </section>
+    </>}
+    {!creating && !detail && !missing && <>
+      {category && <p>{category.description}</p>}
+      {searching && <p aria-live="polite">{query ? `${list.length} ${list.length === 1 ? "resultado" : "resultados"} para «${query}».` : "Escribe un título, una categoría o una firma en el buscador."}</p>}
+      {list.length ? <div class="forum-topic-list">{list.map(item => <a href={topicUrl(item.id)}>
+        <span class="forum-category-icon"><Icon name={item.pinned ? "pin" : "messages"} size={20}/></span>
+        <div><strong>{item.title}</strong><small>{forumCategory(item.category_id)?.title} · {item.signature} · {forumDate(item.last_activity)}</small></div>
+        <span class="forum-reply-count" aria-label={`${item.reply_count} respuestas`}><Icon name="message" size={16}/>{item.reply_count}</span>
+        <Icon name="next" size={16}/>
+      </a>)}</div> : (!searching || query) && <p class="forum-empty">{searching ? "Prueba con otro término o explora las categorías desde el índice." : "Aún no hay temas en esta categoría."}</p>}
+    </>}
+    {postForm && <div class="forum-compose">
+      {detail && <h3>Responder al tema</h3>}
+      {!writable ? <p class="forum-info">El foro está en modo de lectura. Puedes consultar los temas iniciales mientras se habilita la participación.</p>
+        : !signedIn ? <div class="forum-join"><p>Para {creating ? "abrir un tema" : "responder"}, accede con tu cuenta de Imperio Español.</p>
+          <a class="forum-primary" href={`/login?next=${nextUrl}`}>Iniciar sesión</a><a class="forum-text-link" href={`/registro?next=${nextUrl}`}>Crear cuenta</a></div>
+        : planUnavailable ? <p class="forum-info">No hemos podido comprobar tu suscripción. Inténtalo de nuevo en unos minutos.</p>
+        : !canPublish ? <div class="forum-join"><p>{creating ? "Maestre de Campo permite abrir temas en el foro." : "Arcabucero y Maestre de Campo permiten responder en el foro."}</p><a class="forum-text-link" href="/suscribirse">Consultar planes</a></div>
+        : <form method="post" class="forum-write-form">
+          <input type="hidden" name="submission" value={submission}/>
+          {creating && <>
+            <label>Categoría<select name="category" required>
+              {forumCategories.filter(item => item.id !== "normas").map(item => <option value={item.id} selected={item.id === (form.get("category") ?? category?.id)}>{item.title}</option>)}
+            </select></label>
+            <label>Título<input name="title" minlength="5" maxlength="140" required value={form.get("title") ?? ""}/></label>
+          </>}
+          <label>Nombre público<input name="signature" minlength="2" maxlength="40" autocomplete="nickname" required value={form.get("signature") ?? ""}/><small>Esta firma aparecerá junto a tu mensaje.</small></label>
+          <label>Mensaje<textarea name="body" minlength={creating ? 10 : 2} maxlength="4000" rows="6" required>{form.get("body") ?? ""}</textarea></label>
+          <button class="forum-primary" type="submit"><Icon name="feather" size={16}/>{creating ? "Publicar tema" : "Publicar respuesta"}</button>
+        </form>}
+    </div>}
+  </section>
+</div>

@@ -1,0 +1,60 @@
+---
+import Icon from "./ForumIcon.astro";
+import { categoryUrl, forumCategories, forumCategory, forumGroups, topicUrl, type ForumTopic } from "../../config/forum";
+import { ARTICLES_ITEMS } from "../../config/home";
+
+interface Props { topics: ForumTopic[]; writable: boolean }
+const { topics, writable } = Astro.props;
+const featured = topics.filter(topic => topic.pinned);
+const announcements = topics.filter(topic => topic.category_id === "normas" || topic.category_id === "bienvenida").filter(topic => topic.signature === "Redacción").slice(0, 3);
+const artwork: Record<string, string> = { historia: "comercio-indias", archivo: "cartagena-indias-1741", lecturas: "tratado-tordesillas" };
+const sectionTitle = (topic: ForumTopic) => forumCategory(topic.category_id)?.title;
+const reading = ARTICLES_ITEMS.find(article => article.slug === "rocroi-1643-mito-fin-tercios");
+---
+{featured.length > 0 && <section class="forum-featured forum-panel" aria-labelledby="destacados">
+  <div class="forum-panel-title"><span class="forum-heading-icon"><Icon name="pin" size={18}/></span><h2 id="destacados">Temas destacados</h2></div>
+  <div class="forum-featured-list">
+    {featured.map(topic => <a class="forum-featured-row" href={topicUrl(topic.id)}>
+      <img class="forum-thread-art" src={`/images/articulos/${artwork[topic.category_id] ?? "rocroi-1643"}-640.webp`} width="78" height="50" alt="" />
+      <div class="forum-featured-text"><span class="forum-category-label">{sectionTitle(topic)}</span><strong>{topic.title}</strong></div>
+      <span class="forum-signature"><img src="/brand/navigation/imperio_es_isotipo_rojo.svg" width="17" height="17" alt="" />{topic.signature}</span>
+      <span class="forum-reply-count" aria-label={`${topic.reply_count} respuestas`}><Icon name="message" size={16}/>{topic.reply_count}</span>
+      <Icon name="next" size={16}/>
+    </a>)}
+  </div>
+</section>}
+<div class="forum-columns">
+  <section class="forum-categories" aria-labelledby="categorias">
+    <div class="forum-section-title"><h2 id="categorias">Categorías del foro</h2><a class="forum-primary" href="/foro?nuevo=1"><Icon name="plus" size={16}/>Nuevo tema</a></div>
+    {forumGroups.map(group => <details class="forum-group forum-panel" open>
+      <summary><Icon name={group === "Comunidad" ? "messages" : "landmark"} size={19}/><h3>{group}</h3><Icon name="down" size={16}/></summary>
+      <div class="forum-category-list">{forumCategories.filter(category => category.group === group).map(category => {
+        const categoryTopics = topics.filter(topic => topic.category_id === category.id);
+        const latest = categoryTopics[0];
+        return <div class="forum-category-row">
+          <a class="forum-category-main" href={categoryUrl(category.id)}>
+            <span class="forum-category-icon"><Icon name={category.icon} size={23}/></span>
+            <div><strong>{category.title}</strong><p>{category.description}</p></div>
+          </a>
+          <div class="forum-category-latest">{latest && <a href={topicUrl(latest.id)} title={latest.title}>{latest.title}</a>}<small>{categoryTopics.length} {categoryTopics.length === 1 ? "tema" : "temas"}</small></div>
+        </div>;
+      })}</div>
+    </details>)}
+  </section>
+  <aside class="forum-aside" aria-label="Información del foro">
+    {announcements.length > 0 && <section class="forum-panel forum-side-card">
+      <div class="forum-side-heading"><Icon name="megaphone"/><h2>Tablón de anuncios</h2></div>
+      {announcements.map(topic => <a class="forum-notice" href={topicUrl(topic.id)}>
+        <span class="forum-notice-line"></span><span>{topic.title}<small>{sectionTitle(topic)}</small></span><Icon name="next" size={15}/>
+      </a>)}
+    </section>}
+    {reading && <a href={reading.href} class="forum-reading">
+      <img src="/images/articulos/rocroi-1643-640.webp" alt="" width="640" height="540" loading="lazy" />
+      <div><span class="forum-reading-label"><Icon name="book" size={15}/> Papeles y Tratados</span><strong>{reading.title}</strong></div>
+    </a>}
+    <section class="forum-panel forum-side-card"><div class="forum-side-heading"><Icon name="chart"/><h2>El foro en cifras</h2></div>
+      <dl class="forum-stats">{[["Categorías", forumCategories.length], ["Temas", topics.length], ["Respuestas", topics.reduce((sum, topic) => sum + topic.reply_count, 0)]].map(([label, total]) => <div><dt>{label}</dt><dd>{total}</dd></div>)}</dl>
+      {!writable && <p class="forum-status-note">Cifras de la edición inicial en modo de lectura.</p>}
+    </section>
+  </aside>
+</div>

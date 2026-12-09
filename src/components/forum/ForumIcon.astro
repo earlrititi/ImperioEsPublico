@@ -1,0 +1,21 @@
+---
+import {
+  Activity, Anchor, ArrowLeft, BookOpen, ChartNoAxesColumn, ChevronDown, ChevronRight,
+  Clock3, Compass, Feather, Flag, House, Landmark, LayoutGrid, Link, Megaphone,
+  MessageSquare, MessagesSquare, Newspaper, Pin, Plus, ScrollText, Search, Store, UserRound, UsersRound,
+} from "lucide";
+
+const icons = {
+  activity: Activity, anchor: Anchor, back: ArrowLeft, book: BookOpen, chart: ChartNoAxesColumn,
+  down: ChevronDown, next: ChevronRight, clock: Clock3, compass: Compass, feather: Feather,
+  flag: Flag, home: House, landmark: Landmark, grid: LayoutGrid, link: Link, megaphone: Megaphone,
+  message: MessageSquare, messages: MessagesSquare, paper: Newspaper, pin: Pin, plus: Plus,
+  scroll: ScrollText, search: Search, store: Store, user: UserRound, users: UsersRound,
+};
+interface Props { name: keyof typeof icons; size?: number }
+const { name, size = 18 } = Astro.props;
+---
+<svg class="forum-icon" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+  stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+  {icons[name].map(([Tag, attributes]) => <Tag {...attributes} />)}
+</svg>

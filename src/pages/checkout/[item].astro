@@ -113,7 +113,7 @@ const pageTitle = selectedPlan
           <div><dt>Acceso</dt><dd>Se activa automaticamente cuando se confirme el pago</dd></div>
           <div><dt>Prestaciones actuales</dt><dd>{currentBenefits}</dd></div>
           <div><dt>Descuento camiseta</dt><dd>{shirtOfferCopy(selectedPlan.plan)}</dd></div>
-          <div><dt>Foro</dt><dd>Próximamente</dd></div>
+          <div><dt>Foro</dt><dd>{selectedPlan.plan === "maestre_campo" ? "Crear temas y responder" : "Responder a temas"}</dd></div>
         </dl>
 
         {!priceMatchesPlan && (

@@ -1,0 +1,821 @@
+---
+
+﻿  <dialog
+    class="shirt-detail"
+    id="camiseta-imperial-detalle"
+    aria-labelledby="camiseta-imperial-detalle-titulo"
+    data-shirt-detail
+  >
+    <div class="shirt-detail__shell">
+      <header class="shirt-detail__header">
+        <div>
+          <h2 id="camiseta-imperial-detalle-titulo">LANZAMIENTO 1 CAMISETA IMPERIAL</h2>
+        </div>
+
+        <div class="shirt-detail__tools" aria-label="Controles de imagen">
+          <button
+            type="button"
+            aria-label="Alejar imagen"
+            title="Alejar imagen"
+            data-shirt-zoom-out
+          >
+            <i data-lucide="zoom-out" aria-hidden="true"></i>
+          </button>
+          <button
+            type="button"
+            aria-label="Ampliar imagen"
+            title="Ampliar imagen"
+            data-shirt-zoom-in
+          >
+            <i data-lucide="zoom-in" aria-hidden="true"></i>
+          </button>
+          <button
+            type="button"
+            aria-label="Restablecer zoom"
+            title="Restablecer zoom"
+            data-shirt-zoom-reset
+          >
+            <i data-lucide="rotate-ccw" aria-hidden="true"></i>
+          </button>
+          <button
+            type="button"
+            aria-label="Cerrar vista ampliada"
+            title="Cerrar"
+            data-shirt-detail-close
+          >
+            <i data-lucide="x" aria-hidden="true"></i>
+          </button>
+        </div>
+      </header>
+
+      <div
+        class="shirt-detail__stage"
+        tabindex="0"
+        role="group"
+        aria-label="Visor ampliado de la camiseta"
+      >
+        <div class="shirt-detail__media" data-shirt-detail-media>
+          <img
+            class="shirt-detail__image shirt-detail__image--front"
+            src="/images/camiseta-imperio-frontal.webp"
+            alt="Camiseta Imperial vista por delante"
+            width="944"
+            height="1181"
+            loading="lazy"
+            decoding="async"
+            fetchpriority="low"
+          />
+          <img
+            class="shirt-detail__image shirt-detail__image--back"
+            src="/images/camiseta-imperio-atras.webp"
+            alt="Camiseta Imperial vista por detras"
+            width="1077"
+            height="1211"
+            loading="lazy"
+            decoding="async"
+            fetchpriority="low"
+          />
+        </div>
+
+        <button
+          class="shirt-detail__arrow"
+          type="button"
+          aria-label="Mostrar parte trasera de la camiseta"
+          aria-pressed="false"
+          data-shirt-detail-toggle
+        >
+          <i data-lucide="chevron-right" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <footer class="shirt-detail__footer">
+        <span data-shirt-detail-side>Frontal</span>
+        <span data-shirt-zoom-value>100%</span>
+      </footer>
+    </div>
+  </dialog>
+</Layout>
+
+<script>
+  import {
+    ChevronRight,
+    RotateCcw,
+    X,
+    ZoomIn,
+    ZoomOut,
+    createIcons,
+  } from "lucide";
+
+  createIcons({
+    icons: {
+      ChevronRight,
+      RotateCcw,
+      X,
+      ZoomIn,
+      ZoomOut,
+    },
+  });
+
+  const shirtCard = document.querySelector("[data-shirt-card]");
+  const shirtDetailOpen = document.querySelector("[data-shirt-detail-open]");
+  const shirtDetail = document.querySelector("[data-shirt-detail]");
+  const shirtDetailStage = shirtDetail?.querySelector(".shirt-detail__stage");
+  const shirtDetailMedia = document.querySelector("[data-shirt-detail-media]");
+  const shirtDetailToggle = document.querySelector("[data-shirt-detail-toggle]");
+  const shirtDetailClose = document.querySelector("[data-shirt-detail-close]");
+  const shirtZoomIn = document.querySelector("[data-shirt-zoom-in]");
+  const shirtZoomOut = document.querySelector("[data-shirt-zoom-out]");
+  const shirtZoomReset = document.querySelector("[data-shirt-zoom-reset]");
+  const shirtDetailSide = document.querySelector("[data-shirt-detail-side]");
+  const shirtZoomValue = document.querySelector("[data-shirt-zoom-value]");
+  const shirtMinZoom = 1;
+  const shirtMaxZoom = 3;
+  const shirtButtonZoomStep = 0.5;
+  const shirtWheelZoomStep = 0.25;
+  const shirtPointers = new Map<number, { x: number; y: number }>();
+  let shirtZoom = shirtMinZoom;
+  let shirtPanX = 0;
+  let shirtPanY = 0;
+  let shirtDetailShowingBack = false;
+  let shirtDragPointerId: number | null = null;
+  let shirtDragX = 0;
+  let shirtDragY = 0;
+  let shirtPinchDistance = 0;
+
+  function clamp(value: number, min: number, max: number) {
+    return Math.min(max, Math.max(min, value));
+  }
+
+  function getShirtPanBounds(zoom: number = shirtZoom) {
+    if (!(shirtDetailStage instanceof HTMLElement)) return { x: 0, y: 0 };
+    const stageRect = shirtDetailStage.getBoundingClientRect();
+    return {
+      x: Math.max(0, (stageRect.width * (zoom - 1)) / 2),
+      y: Math.max(0, (stageRect.height * (zoom - 1)) / 2),
+    };
+  }
+
+  function clampShirtPan() {
+    const bounds = getShirtPanBounds();
+    shirtPanX = clamp(shirtPanX, -bounds.x, bounds.x);
+    shirtPanY = clamp(shirtPanY, -bounds.y, bounds.y);
+  }
+
+  function updateShirtDetail() {
+    if (!(shirtDetail instanceof HTMLDialogElement)) return;
+
+    const isZoomed = shirtZoom > shirtMinZoom + 0.001;
+    shirtDetail.classList.toggle("is-showing-back", shirtDetailShowingBack);
+    shirtDetail.classList.toggle("is-zoomed", isZoomed);
+
+    if (shirtDetailMedia instanceof HTMLElement) {
+      shirtDetailMedia.style.setProperty("--shirt-main-scale", String(shirtZoom));
+      shirtDetailMedia.style.setProperty("--shirt-pan-x", `${shirtPanX}px`);
+      shirtDetailMedia.style.setProperty("--shirt-pan-y", `${shirtPanY}px`);
+    }
+
+    if (shirtDetailToggle instanceof HTMLButtonElement) {
+      shirtDetailToggle.setAttribute("aria-pressed", String(shirtDetailShowingBack));
+      shirtDetailToggle.setAttribute(
+        "aria-label",
+        shirtDetailShowingBack
+          ? "Mostrar parte delantera de la camiseta"
+          : "Mostrar parte trasera de la camiseta"
+      );
+    }
+
+    if (shirtZoomOut instanceof HTMLButtonElement) {
+      shirtZoomOut.disabled = !isZoomed;
+    }
+
+    if (shirtZoomIn instanceof HTMLButtonElement) {
+      shirtZoomIn.disabled = shirtZoom >= shirtMaxZoom - 0.001;
+    }
+
+    if (shirtZoomReset instanceof HTMLButtonElement) {
+      shirtZoomReset.disabled = !isZoomed;
+    }
+
+    if (shirtDetailSide) {
+      shirtDetailSide.textContent = shirtDetailShowingBack ? "Trasera" : "Frontal";
+    }
+
+    if (shirtZoomValue) {
+      shirtZoomValue.textContent = `${Math.round(shirtZoom * 100)}%`;
+    }
+  }
+
+  function setShirtZoom(
+    nextZoom: number,
+    focalClientX?: number,
+    focalClientY?: number
+  ) {
+    const previousZoom = shirtZoom;
+    const normalizedZoom = clamp(nextZoom, shirtMinZoom, shirtMaxZoom);
+    if (Math.abs(normalizedZoom - previousZoom) < 0.001) return;
+
+    if (
+      typeof focalClientX === "number" &&
+      typeof focalClientY === "number" &&
+      shirtDetailStage instanceof HTMLElement
+    ) {
+      const stageRect = shirtDetailStage.getBoundingClientRect();
+      const focalX = focalClientX - (stageRect.left + stageRect.width / 2);
+      const focalY = focalClientY - (stageRect.top + stageRect.height / 2);
+      const contentX = (focalX - shirtPanX) / previousZoom;
+      const contentY = (focalY - shirtPanY) / previousZoom;
+      shirtPanX = focalX - contentX * normalizedZoom;
+      shirtPanY = focalY - contentY * normalizedZoom;
+    }
+
+    shirtZoom = normalizedZoom;
+    if (shirtZoom <= shirtMinZoom + 0.001) {
+      shirtPanX = 0;
+      shirtPanY = 0;
+    } else {
+      clampShirtPan();
+    }
+    updateShirtDetail();
+  }
+
+  function resetShirtView() {
+    shirtZoom = shirtMinZoom;
+    shirtPanX = 0;
+    shirtPanY = 0;
+    updateShirtDetail();
+  }
+
+  function getShirtPinchMetrics() {
+    const points = Array.from(shirtPointers.values());
+    if (points.length < 2) return null;
+    const [first, second] = points;
+    return {
+      distance: Math.hypot(second.x - first.x, second.y - first.y),
+      x: (first.x + second.x) / 2,
+      y: (first.y + second.y) / 2,
+    };
+  }
+
+  function stopShirtDragging(pointerId: number) {
+    if (shirtDragPointerId === pointerId) shirtDragPointerId = null;
+    shirtPointers.delete(pointerId);
+    if (shirtPointers.size < 2) shirtPinchDistance = 0;
+
+    if (shirtPointers.size === 1 && shirtZoom > shirtMinZoom) {
+      const remaining = shirtPointers.entries().next().value;
+      if (remaining) {
+        const [remainingId, remainingPoint] = remaining;
+        shirtDragPointerId = remainingId;
+        shirtDragX = remainingPoint.x;
+        shirtDragY = remainingPoint.y;
+      }
+    }
+
+    if (shirtDragPointerId === null && shirtPointers.size < 2) {
+      shirtDetail?.classList.remove("is-dragging");
+    }
+  }
+
+  function openShirtDetail() {
+    if (!(shirtDetail instanceof HTMLDialogElement) || shirtDetail.open) return;
+
+    const cardGallery = shirtCard?.querySelector("[data-shirt-gallery]");
+    shirtDetailShowingBack =
+      cardGallery instanceof HTMLElement &&
+      cardGallery.classList.contains("is-showing-back");
+    shirtZoom = shirtMinZoom;
+    shirtPanX = 0;
+    shirtPanY = 0;
+    updateShirtDetail();
+    shirtDetail.showModal();
+    document.documentElement.classList.add("has-shirt-detail-open");
+    requestAnimationFrame(() => {
+      if (shirtDetailStage instanceof HTMLElement) {
+        shirtDetailStage.focus({ preventScroll: true });
+      }
+    });
+  }
+
+  function closeShirtDetail() {
+    if (!(shirtDetail instanceof HTMLDialogElement) || !shirtDetail.open) return;
+    shirtDetail.close();
+  }
+
+  shirtDetailOpen?.addEventListener("click", openShirtDetail);
+
+  shirtDetailOpen?.addEventListener("keydown", (event) => {
+    if (!(event instanceof KeyboardEvent)) return;
+    if (event.key !== "Enter" && event.key !== " ") return;
+    event.preventDefault();
+    openShirtDetail();
+  });
+  if (shirtDetailOpen instanceof HTMLButtonElement) {
+    shirtDetailOpen.hidden = false;
+    shirtDetailOpen.setAttribute("aria-expanded", "false");
+  }
+
+  shirtDetailToggle?.addEventListener("click", () => {
+    shirtDetailShowingBack = !shirtDetailShowingBack;
+    resetShirtView();
+  });
+
+  shirtZoomIn?.addEventListener("click", () => {
+    setShirtZoom(shirtZoom + shirtButtonZoomStep);
+  });
+
+  shirtZoomOut?.addEventListener("click", () => {
+    setShirtZoom(shirtZoom - shirtButtonZoomStep);
+  });
+
+  shirtZoomReset?.addEventListener("click", resetShirtView);
+
+  shirtDetailStage?.addEventListener("pointerdown", (event) => {
+    if (!(event instanceof PointerEvent) || !(shirtDetailStage instanceof HTMLElement)) return;
+    if (event.target instanceof Element && event.target.closest("button")) return;
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+
+    if (event.pointerType === "touch") {
+      shirtPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      shirtDetailStage.setPointerCapture(event.pointerId);
+      const pinch = getShirtPinchMetrics();
+      if (pinch) {
+        shirtPinchDistance = pinch.distance;
+        shirtDragPointerId = null;
+        shirtDetail?.classList.add("is-dragging");
+        event.preventDefault();
+        return;
+      }
+    }
+
+    if (shirtZoom <= shirtMinZoom + 0.001) return;
+    shirtDragPointerId = event.pointerId;
+    shirtDragX = event.clientX;
+    shirtDragY = event.clientY;
+    shirtDetailStage.setPointerCapture(event.pointerId);
+    shirtDetail?.classList.add("is-dragging");
+    event.preventDefault();
+  });
+
+  shirtDetailStage?.addEventListener("pointermove", (event) => {
+    if (!(event instanceof PointerEvent)) return;
+
+    if (shirtPointers.has(event.pointerId)) {
+      shirtPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      const pinch = getShirtPinchMetrics();
+      if (pinch) {
+        if (shirtPinchDistance > 0) {
+          setShirtZoom(
+            shirtZoom * (pinch.distance / shirtPinchDistance),
+            pinch.x,
+            pinch.y
+          );
+        }
+        shirtPinchDistance = pinch.distance;
+        event.preventDefault();
+        return;
+      }
+    }
+
+    if (shirtDragPointerId !== event.pointerId || shirtZoom <= shirtMinZoom) return;
+    shirtPanX += event.clientX - shirtDragX;
+    shirtPanY += event.clientY - shirtDragY;
+    shirtDragX = event.clientX;
+    shirtDragY = event.clientY;
+    clampShirtPan();
+    updateShirtDetail();
+    event.preventDefault();
+  });
+
+  shirtDetailStage?.addEventListener("pointerup", (event) => {
+    if (event instanceof PointerEvent) stopShirtDragging(event.pointerId);
+  });
+
+  shirtDetailStage?.addEventListener("pointercancel", (event) => {
+    if (event instanceof PointerEvent) stopShirtDragging(event.pointerId);
+  });
+
+  shirtDetailStage?.addEventListener(
+    "wheel",
+    (event) => {
+      if (!(event instanceof WheelEvent)) return;
+
+      event.preventDefault();
+      const direction = event.deltaY < 0 ? 1 : -1;
+      setShirtZoom(
+        shirtZoom + direction * shirtWheelZoomStep,
+        event.clientX,
+        event.clientY
+      );
+    },
+    { passive: false }
+  );
+
+  shirtDetailStage?.addEventListener("dblclick", (event) => {
+    if (!(event instanceof MouseEvent)) return;
+    if (shirtZoom > shirtMinZoom) {
+      resetShirtView();
+    } else {
+      setShirtZoom(2, event.clientX, event.clientY);
+    }
+  });
+
+  shirtDetailStage?.addEventListener("keydown", (event) => {
+    if (!(event instanceof KeyboardEvent)) return;
+    const panStep = 64;
+
+    if (event.key === "+" || event.key === "=") {
+      event.preventDefault();
+      setShirtZoom(shirtZoom + shirtButtonZoomStep);
+      return;
+    }
+    if (event.key === "-") {
+      event.preventDefault();
+      setShirtZoom(shirtZoom - shirtButtonZoomStep);
+      return;
+    }
+    if (event.key === "0") {
+      event.preventDefault();
+      resetShirtView();
+      return;
+    }
+    if (shirtZoom <= shirtMinZoom) return;
+
+    const panByKey = {
+      ArrowLeft: [panStep, 0],
+      ArrowRight: [-panStep, 0],
+      ArrowUp: [0, panStep],
+      ArrowDown: [0, -panStep],
+    }[event.key];
+    if (!panByKey) return;
+
+    event.preventDefault();
+    shirtPanX += panByKey[0];
+    shirtPanY += panByKey[1];
+    clampShirtPan();
+    updateShirtDetail();
+  });
+
+  window.addEventListener("resize", () => {
+    if (shirtDetail instanceof HTMLDialogElement && shirtDetail.open) {
+      clampShirtPan();
+      updateShirtDetail();
+    }
+  });
+
+  shirtDetailClose?.addEventListener("click", closeShirtDetail);
+
+  shirtDetail?.addEventListener("click", (event) => {
+    if (event.target === shirtDetail) closeShirtDetail();
+  });
+
+  shirtDetail?.addEventListener("close", () => {
+    document.documentElement.classList.remove("has-shirt-detail-open");
+    shirtPointers.clear();
+    shirtDragPointerId = null;
+    shirtPinchDistance = 0;
+    shirtDetail.classList.remove("is-dragging");
+  });
+</script>
+
+<style is:global>
+    .product-zoom-open {
+    position: absolute;
+    top: 0.85rem;
+    left: 0.85rem;
+    right: auto;
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border: 1px solid #d4cec2;
+    border-radius: 50%;
+    color: #1d1a17;
+    background: rgba(255,255,255,0.96);
+    cursor: zoom-in;
+    z-index: 6;
+    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+  }
+
+  .product-zoom-open:hover {
+    background: #1d1a17;
+    color: #fff;
+    border-color: #1d1a17;
+    transform: scale(1.06);
+    box-shadow: 0 8px 18px rgba(0,0,0,0.14);
+  }
+
+  .product-zoom-open:focus-visible {
+    outline: 2px solid #c52a20;
+    outline-offset: 3px;
+  }
+
+  .product-zoom-open:active,
+  .product-zoom-open[aria-expanded="true"],
+  .product-zoom-open.is-selected {
+    background: #1d1a17;
+    color: #fff;
+    border-color: #1d1a17;
+    transform: scale(0.98);
+    box-shadow: 0 0 0 3px rgba(197,42,32,0.18);
+  }
+
+.shirt-detail {
+    position: fixed;
+    inset: 50% auto auto 50%;
+    width: min(94vw, 1440px);
+    height: min(92svh, 980px);
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 1px solid #303030;
+    border-radius: 6px;
+    color: #f7f7f4;
+    background-color: var(--color-black-papers);
+    background-image: var(--imperio-dot-pattern);
+    background-size: var(--imperio-dot-pattern-size);
+    overflow: hidden;
+    transform: translate(-50%, -50%);
+  }
+
+  .shirt-detail::backdrop {
+    background: rgb(11 12 12 / 84%);
+    backdrop-filter: blur(5px);
+  }
+
+  .shirt-detail__shell {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    width: 100%;
+    height: 100%;
+  }
+
+  .shirt-detail__header,
+  .shirt-detail__footer {
+    position: relative;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background-color: var(--color-black-papers);
+    background-image: var(--imperio-dot-pattern);
+    background-size: var(--imperio-dot-pattern-size);
+  }
+
+  .shirt-detail__header {
+    min-height: 76px;
+    padding: 0.9rem clamp(1rem, 2vw, 1.8rem);
+    border-bottom: 1px solid #2b2b2b;
+  }
+
+  .shirt-detail__header span,
+  .shirt-detail__footer {
+    color: #858585;
+    font: 500 0.75rem/1.2 var(--font-body);
+  }
+
+  .shirt-detail__header h2 {
+    margin: 0.2rem 0 0;
+    color: #f7f7f4;
+    font: 600 clamp(0.95rem, 1.4vw, 1.2rem)/1.2 var(--font-body);
+  }
+
+  .shirt-detail__tools {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  .shirt-detail__tools button,
+  .shirt-detail__arrow {
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    color: #f7f7f4;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .shirt-detail__tools button {
+    width: 42px;
+    height: 42px;
+  }
+
+  .shirt-detail__tools button:hover,
+  .shirt-detail__tools button:focus-visible,
+  .shirt-detail__arrow:hover,
+  .shirt-detail__arrow:focus-visible {
+    color: var(--color-red-accent);
+  }
+
+  .shirt-detail__tools button:focus-visible,
+  .shirt-detail__arrow:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+
+  .shirt-detail__tools button:disabled {
+    color: #555;
+    cursor: default;
+  }
+
+  .shirt-detail__tools svg {
+    width: 21px;
+    height: 21px;
+    stroke-width: 1.8;
+  }
+
+  .shirt-detail__stage {
+    position: relative;
+    min-height: 0;
+    overflow: hidden;
+    background: #ededeb;
+    cursor: zoom-in;
+    outline: 0;
+    touch-action: none;
+  }
+
+  .shirt-detail__stage:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--color-red-accent);
+  }
+
+  .shirt-detail__media {
+    --shirt-main-scale: 1;
+    --shirt-pan-x: 0px;
+    --shirt-pan-y: 0px;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transform: translate3d(var(--shirt-pan-x), var(--shirt-pan-y), 0)
+      scale(var(--shirt-main-scale));
+    transform-origin: 50% 50%;
+    transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+  }
+
+  .shirt-detail.is-zoomed .shirt-detail__stage {
+    cursor: grab;
+  }
+
+  .shirt-detail.is-dragging .shirt-detail__stage {
+    cursor: grabbing;
+  }
+
+  .shirt-detail.is-dragging .shirt-detail__media {
+    transition: none;
+  }
+
+  .shirt-detail__image {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: clamp(1rem, 2vw, 2rem) clamp(3.5rem, 7vw, 7rem);
+    object-fit: contain;
+    object-position: center;
+    transition: opacity 260ms ease;
+    user-select: none;
+    pointer-events: none;
+  }
+
+  .shirt-detail__image--front {
+    z-index: 1;
+    opacity: 1;
+  }
+
+  .shirt-detail__image--back {
+    z-index: 0;
+    opacity: 0;
+  }
+
+  .shirt-detail.is-showing-back .shirt-detail__image--front {
+    z-index: 0;
+    opacity: 0;
+  }
+
+  .shirt-detail.is-showing-back .shirt-detail__image--back {
+    z-index: 1;
+    opacity: 1;
+  }
+
+  .shirt-detail__arrow {
+    position: absolute;
+    top: 50%;
+    right: clamp(0.8rem, 2vw, 1.8rem);
+    z-index: 4;
+    width: 52px;
+    height: 64px;
+    color: #111;
+    transform: translateY(-50%);
+  }
+
+  .shirt-detail__arrow svg {
+    width: 36px;
+    height: 36px;
+    stroke-width: 1.5;
+    transition: transform 180ms ease;
+  }
+
+  .shirt-detail.is-showing-back .shirt-detail__arrow {
+    right: auto;
+    left: clamp(0.8rem, 2vw, 1.8rem);
+  }
+
+  .shirt-detail.is-showing-back .shirt-detail__arrow svg {
+    transform: rotate(180deg);
+  }
+
+  .shirt-detail__footer {
+    min-height: 38px;
+    padding: 0 clamp(1rem, 2vw, 1.8rem);
+    border-top: 1px solid #2b2b2b;
+    text-transform: uppercase;
+  }
+
+  @media (max-width: 700px) {
+    .shirt-story {
+      padding: 3.75rem 1.25rem 3rem;
+    }
+
+    .shirt-story h2 {
+      font-size: 3.25rem;
+      line-height: 0.94;
+    }
+
+    .shirt-story__copy {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1.4rem;
+      margin-top: 2.75rem;
+    }
+
+    .shirt-story__copy p {
+      max-width: none;
+      font-size: 0.94rem;
+    }
+
+    .shirt-story__image {
+      margin-top: 3rem;
+    }
+
+    .shirt-story__canvas {
+      width: 140%;
+    }
+
+    .shirt-detail {
+      width: 96vw;
+      height: 92svh;
+    }
+
+    .shirt-detail__header {
+      min-height: 68px;
+      padding: 0.7rem 0.8rem 0.7rem 1rem;
+    }
+
+    .shirt-detail__header span {
+      display: none;
+    }
+
+    .shirt-detail__header h2 {
+      margin: 0;
+      font-size: 0.86rem;
+    }
+
+    .shirt-detail__tools {
+      gap: 0;
+    }
+
+    .shirt-detail__tools button {
+      width: 40px;
+      height: 40px;
+    }
+
+    .shirt-detail__image {
+      display: block;
+      visibility: visible;
+      padding: 1rem 2.7rem;
+    }
+
+    .shirt-detail__arrow {
+      right: 0.25rem;
+      width: 46px;
+      height: 58px;
+    }
+
+    .shirt-detail.is-showing-back .shirt-detail__arrow {
+      left: 0.25rem;
+    }
+
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .shirt-detail__media,
+    .shirt-detail__image,
+    .shirt-detail__arrow svg,
+    .shirt-story__annotation {
+      transition: none;
+    }
+  }
+</style>

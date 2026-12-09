@@ -154,16 +154,18 @@ export default function HeroImperio() {
           <div class="hero-imperio__lockup" style={HERO_LAYER_VARS}>
             <div class="hero-imperio__headline">
               <h1 class="hero-imperio__title">
-                <LogoImperio
-                  width={720}
-                  className="hero-imperio__wordmark"
-                  title="Imperio Español"
-                  classes={{
-                    corona: "hero-imperio__corona-part",
-                    imperio: "hero-imperio__imperio-part",
-                    espanol: "hero-imperio__espanol-part",
-                  }}
-                />
+                <a class="hero-imperio__logo-link" href="https://imperioes.com/imperio-espanol" aria-label="Imperio Español">
+                  <LogoImperio
+                    width={720}
+                    className="hero-imperio__wordmark"
+                    title="Imperio Español"
+                    classes={{
+                      corona: "hero-imperio__corona-part",
+                      imperio: "hero-imperio__imperio-part",
+                      espanol: "hero-imperio__espanol-part",
+                    }}
+                  />
+                </a>
               </h1>
             </div>
 
@@ -277,6 +279,14 @@ export default function HeroImperio() {
           width: var(--wordmark-w);
           display: flex;
           justify-content: center;
+        }
+
+        .hero-imperio__logo-link {
+          display: block;
+          width: 100%;
+          color: inherit;
+          text-decoration: none;
+          cursor: pointer;
         }
 
         .hero-imperio__wordmark {

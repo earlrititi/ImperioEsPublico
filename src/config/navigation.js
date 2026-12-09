@@ -10,6 +10,6 @@ export const NAV_ITEMS = [
   },
   { href: withBase("/papeles-y-tratados"), label: "Papeles y Tratados" },
   { href: withBase("/archivo"), label: "Archivo (próx.)" },
-  { href: withBase("/foro"), label: "Foro (próx.)" },
+  { href: withBase("/foro"), label: "Foro" },
   { href: withBase("/contacto"), label: "Contacto" },
 ];

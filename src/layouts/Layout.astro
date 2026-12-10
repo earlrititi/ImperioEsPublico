@@ -22,7 +22,7 @@ interface Props {
   footerVariant?: "light" | "dark";
   showFooter?: boolean;
   showCookieConsent?: boolean;
-  navigation?: "persistent" | "home";
+  navigation?: "persistent" | "home" | "forum";
   structuredData?: Record<string, unknown> | Record<string, unknown>[];
   ogType?: "website" | "article";
   publishedAt?: string;
@@ -80,6 +80,7 @@ const jsonLd = {
   <head>
     <meta charset="UTF-8" />
     <meta name="facebook-domain-verification" content="ux942tlzl36w3qi07b2mi402t806l9" />
+    <meta name="business-profile-verification" content="CAfjuUIrjViZszdLMYMS7QIYr0smNJolwB5ri22mFjY" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
@@ -140,7 +141,7 @@ const jsonLd = {
   <body>
     <noscript><style is:global>.fade-in-up, .reveal { opacity: 1 !important; transform: none !important; }</style></noscript>
     <a class="skip-link" href="#main-content">Saltar al contenido</a>
-    <GlobalHomeMark />
+    {navigation !== "forum" && <GlobalHomeMark />}
     {navigation === "persistent" && <Navigation persistent />}
     <div id="main-content" tabindex="-1">
       <slot />
@@ -154,7 +155,7 @@ const jsonLd = {
     <ClientRuntime />
     {!noindex && <InteractionTracker />}
     <FunnelTracker />
-    <TshirtLeadPopup />
+    {navigation !== "forum" && <TshirtLeadPopup />}
     {showCookieConsent && <CookieConsent />}
     <script>
       import { readCart } from "../lib/cart";

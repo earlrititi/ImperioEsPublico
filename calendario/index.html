@@ -346,6 +346,7 @@ function applyProgress(progress){
         // Respiración solo cuando está del todo cerrada y sin animación de apertura
         coverPivot.rotation.x = -state.coverHover;
         coverPivot.position.y = PAGE_H / 2; // centrada en el viewport
+        coverPivot.position.z = 0.05; // delante de enero cuando cerrada
         coverPivot.scale.set(1, 1, 1);
       }
       g.visible = true;
@@ -357,7 +358,8 @@ function applyProgress(progress){
     if (i === 1) {
       g.rotation.x = 0;
       g.visible = true;
-      g.position.z = 0; // misma posición que la portada, pero detrás cuando portada gira
+      // Detrás de la portada cuando cerrada o abriendo; delante solo cuando la portada ya pasó completamente
+      g.position.z = progress >= 1 ? 0.05 : -0.05;
       g.position.y = 0;
       return;
     }

@@ -323,7 +323,8 @@ function applyProgress(progress){
   }
 
   pageGroups.forEach((g, i) => {
-    // Portada: gira alrededor de su borde superior (el fold) hacia atrás al abrir
+    // Portada: gira alrededor de su borde superior (el fold) hacia atrás al abrir.
+    // Mientras gira, pasa DETRÁS de enero para que enero se revele completo.
     if (i === 0) {
       const coverPivot = g.userData.coverPivot;
       if (coverPivot) {
@@ -337,7 +338,8 @@ function applyProgress(progress){
         coverPivot.position.y = PAGE_H / 2;
         coverPivot.scale.set(1, 1, 1);
       }
-      g.position.z = 0.05; // delante de enero
+      // Z-order: delante cuando cerrada, detrás cuando gira para no tapar enero
+      g.position.z = progress < 0.02 ? 0.05 : -0.05;
       g.visible = progress < 1 || eased < 0.999;
       return;
     }
@@ -347,8 +349,8 @@ function applyProgress(progress){
     if (i === 1) {
       g.rotation.x = 0;
       g.visible = true;
-      g.position.z = 0; // misma posición que la portada, pero detrás
-      g.position.y = 0; // centrado en el viewport
+      g.position.z = 0; // misma posición que la portada, pero detrás cuando portada gira
+      g.position.y = 0;
       return;
     }
 

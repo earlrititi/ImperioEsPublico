@@ -313,6 +313,7 @@ function applyProgress(progress){
 
   const pageIndex = Math.floor(progress);
   const local = progress - pageIndex;           // 0..1 dentro del giro actual
+  const eased = local < 1 ? Math.sin(local * Math.PI / 2) : 1;
 
   // Respiración de la portada solo cuando está del todo cerrada
   if (progress < 0.02) {
@@ -322,39 +323,41 @@ function applyProgress(progress){
   }
 
   pageGroups.forEach((g, i) => {
-    // Cada página rota individualmente según cuánto ha "pasado" su índice
-    // (modelo flipTimeline de la referencia: ease "none", progreso continuo)
-    const pageLocal = Math.max(0, Math.min(1, progress - i));
-    const pageEased = pageLocal < 1 ? easePower3InOut(pageLocal) : 1;
-    const angle = -pageEased * Math.PI;         // 0° a -180°
-
+    // Portada: gira alrededor de su borde superior (el fold)
     if (i === 0) {
-      // Portada: gira alrededor de su borde superior (el fold)
       const coverPivot = g.userData.coverPivot;
       if (coverPivot) {
         if (progress < 0.02) {
           coverPivot.rotation.x = -state.coverHover;
+        } else if (progress >= 1) {
+          coverPivot.rotation.x = -Math.PI; // completamente volteada
         } else {
-          coverPivot.rotation.x = angle;
+          coverPivot.rotation.x = -eased * Math.PI; // girando hacia atrás
         }
         coverPivot.position.y = PAGE_H / 2;
         coverPivot.scale.set(1, 1, 1);
       }
-      g.visible = pageLocal < 0.999;  // ocultar cuando esté completamente volteada
+      g.visible = progress < 1 || eased < 0.999;
       return;
     }
 
-    // Z-order: la página que se voltea (pageIndex) y la siguiente (pageIndex+1) van delante
-    if (i === pageIndex || i === pageIndex + 1) {
+    // Modelo flipTimeline: cada hoja rota según su posición relativa al progreso
+    if (i === pageIndex && i < MAX_PROGRESS) {
+      // Hoja actual: plana (0°), visible
+      g.rotation.x = 0;
       g.visible = true;
-      g.position.z = -(i * 0.015) + (i === pageIndex + 1 ? 0.1 : 0.05);
+      g.position.z = -(i * 0.015) + 0.05; // delante durante el giro
+    } else if (i === pageIndex + 1 && pageIndex < MAX_PROGRESS) {
+      // Hoja entrante: -180° (volteada, arriba) -> 0° (plana)
+      g.rotation.x = (eased - 1) * Math.PI;
+      g.visible = eased > 0.001;
+      g.position.z = -(pageIndex * 0.015) + 0.1; // más delante durante el giro
     } else {
-      // Páginas pasadas o futuras: rotadas completamente, detrás
+      // Hojas pasadas o futuras: completamente volteadas, ocultas, detrás
+      g.rotation.x = -Math.PI;
       g.visible = false;
       g.position.z = -i * 0.015;
     }
-
-    g.rotation.x = angle;
   });
 
   // Estado final: contraportada plana y visible

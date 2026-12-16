@@ -327,57 +327,54 @@ function applyProgress(progress){
   const local = progress - pageIndex;           // 0..1 dentro del giro actual
   const eased = local < 1 ? Math.sin(local * Math.PI / 2) : 1;
 
-  // Respiración de la portada solo cuando está del todo cerrada
-  if (progress < 0.02) {
+  // Respiración de la portada solo cuando está del todo cerrada y sin giro en curso
+  if (progress < 0.02 && !state.coverOpening) {
     const coverPivot = pageGroups[0].userData.coverPivot;
     if (coverPivot) coverPivot.rotation.x = -state.coverHover;
-    pageGroups[0].visible = true;
   }
 
   pageGroups.forEach((g, i) => {
-    // Portada: dividida en dos mitades (sup e inf) con pliegue en y=0.
-    // Cuando cerrada, ambas mitades forman la portada completa centrada.
-    // Al abrir, GSAP (dismissEnter) las anima: inf se queda abajo (calendario),
-    // sup se abre como papel hacia arriba (posición de la lámina de enero).
-    // applyProgress NO toca la portada mientras GSAP anima (coverOpening).
+    // Modelo flipTimeline de la referencia:
+    // cada hoja rota individualmente según su posición relativa al progreso
     if (i === 0) {
+      // Portada: gira alrededor de su borde superior (el fold)
+      // 0° cuando cerrado, -180° cuando completamente abierta hacia atrás
       const coverPivot = g.userData.coverPivot;
-      if (coverPivot && !state.coverOpening && progress < 0.02) {
-        // Respiración solo cuando está del todo cerrada y sin animación de apertura
-        coverPivot.rotation.x = -state.coverHover;
-        coverPivot.position.y = 0; // centrada en el viewport
-        coverPivot.position.z = 0.05; // delante de enero cuando cerrada
+      if (coverPivot) {
+        if (progress < 0.02 && !state.coverOpening) {
+          coverPivot.rotation.x = -state.coverHover; // respiración
+        } else {
+          coverPivot.rotation.x = -eased * Math.PI; // girando hacia atrás
+        }
+        coverPivot.position.y = 0;
         coverPivot.scale.set(1, 1, 1);
       }
+      // Z-order: delante cuando cerrado, se va detrás al pasar el ecuador
+      g.position.z = eased < 0.5 ? 0.05 : -0.5;
       g.visible = true;
       return;
     }
 
-    // Enero (i=1): plano, en la misma posición XY que la portada cuando cerrada.
-    // Visible cuando la portada empieza a abrirse (coverOpening) o ya está abierta.
-    // Dos objetos distintos: lámina arriba (y=+1) y calendario abajo (y=-1), pliegue en y=0.
-    if (i === 1) {
-      g.rotation.x = 0;
-      g.visible = state.coverOpening || progress >= 0.02;
-      // Pila de profundidad: portada (z=0.05) delante cuando cerrado, enero (z=0) detrás.
-      // Cuando portada gira y se aleja (z=-0.5), enero queda visible sin solapamiento.
-      g.position.z = progress >= 1 ? 0 : -0.05;
-      g.position.y = 0;
-      return;
-    }
-
-    // Resto de meses: ocultos hasta que sea su turno
-    if (i === pageIndex && i < MAX_PROGRESS && i !== 1) {
+    if (i === pageIndex && i < MAX_PROGRESS) {
+      // Hoja actual: 0° (plana), visible, delante
       g.rotation.x = 0;
       g.visible = true;
       g.position.z = -(i * 0.015) + 0.05;
       g.position.y = 0;
     } else if (i === pageIndex + 1 && pageIndex < MAX_PROGRESS) {
+      // Hoja entrante: -180° (dada la vuelta, arriba) -> 0° (plana, delante)
       g.rotation.x = (eased - 1) * Math.PI;
-      g.visible = eased > 0.001;
+      g.visible = true;
       g.position.z = -(pageIndex * 0.015) + 0.1;
       g.position.y = 0;
+    } else if (i < pageIndex) {
+      // Hoja pasada: completamente volteada -180°, oculta (cara trasera)
+      g.rotation.x = -Math.PI;
+      g.visible = false;
+      g.position.z = -i * 0.015;
+      g.position.y = 0;
     } else {
+      // Hoja futura: completamente volteada -180°, oculta
       g.rotation.x = -Math.PI;
       g.visible = false;
       g.position.z = -i * 0.015;
@@ -565,40 +562,19 @@ const overlay = document.getElementById('enter-overlay');
 function dismissEnter(){
   if (overlay.classList.contains('hidden')) return;
   overlay.classList.add('hidden');
-  const coverPivot = pageGroups[0].userData.coverPivot;
-  const coverSupPivot = pageGroups[0].userData.coverSupPivot;
-  const coverInfMesh = pageGroups[0].userData.coverInfMesh;
-
-  state.coverOpening = true;
-
-  // Al abrir: la mitad superior (sup) se abre como un papel hacia arriba
-  // rotando alrededor del pliegue en y=0, y la portada se aleja en Z para
-  // no solaparse con enero durante el giro (pila: portada -> lamina -> calendario).
-  if (REDUCED_MOTION) {
-    coverSupPivot.rotation.x = -Math.PI;
-    coverPivot.position.z = -0.5; // portada se aleja, enero queda visible
-    state.coverOpening = false;
-    state.progress = 1;
-  } else {
-    const openProxy = { r: 0, z: 0.05 };
-    gsap.to(openProxy, {
-      r: -Math.PI,    // mitad superior se abre como papel hacia arriba
-      z: -0.5,        // portada se aleja en Z, enero queda visible sin solapamiento
-      duration: 0.8,
-      ease: 'power2.inOut',
-      onUpdate: () => {
-        coverSupPivot.rotation.x = openProxy.r;
-        coverPivot.position.z = openProxy.z;
-      },
-      onComplete: () => {
-        state.coverOpening = false;
-        state.progress = 1;
-        // Después de abrir, la portada queda detrás de enero
-        coverPivot.position.z = -0.5;
-        pageGroups[1].position.z = 0; // enero en el plano medio
-      },
-    });
-  }
+  // El patrón de la referencia: enterBook anima todo vía GSAP timeline
+  // controlando el progreso continuo; applyProgress rota cada hoja.
+  gsap.to(state, {
+    progress: 1,
+    duration: 0.8,
+    ease: 'power2.inOut',
+    onUpdate: () => applyProgress(state.progress),
+    onComplete: () => {
+      // Después de abrir, enero queda delante y la portada detrás
+      pageGroups[1].position.z = 0;
+      pageGroups[0].position.z = -0.5;
+    },
+  });
   driftAmp = 8;
   gsap.delayedCall(1.2, () => { driftAmp = 2; });
 }

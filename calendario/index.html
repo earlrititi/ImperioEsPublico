@@ -323,16 +323,16 @@ function applyProgress(progress){
   }
 
   pageGroups.forEach((g, i) => {
-    // Portada: gira alrededor de su borde superior (el fold)
+    // Portada: gira alrededor de su borde superior (el fold) hacia atrás al abrir
     if (i === 0) {
       const coverPivot = g.userData.coverPivot;
       if (coverPivot) {
         if (progress < 0.02) {
           coverPivot.rotation.x = -state.coverHover;
         } else if (progress >= 1) {
-          coverPivot.rotation.x = -Math.PI; // completamente volteada
+          coverPivot.rotation.x = -Math.PI; // completamente volteada hacia atrás
         } else {
-          coverPivot.rotation.x = -eased * Math.PI; // girando hacia atrás
+          coverPivot.rotation.x = -eased * Math.PI; // girando hacia atrás, desvelando enero
         }
         coverPivot.position.y = PAGE_H / 2;
         coverPivot.scale.set(1, 1, 1);
@@ -341,19 +341,25 @@ function applyProgress(progress){
       return;
     }
 
-    // Modelo flipTimeline: cada hoja rota según su posición relativa al progreso
-    if (i === pageIndex && i < MAX_PROGRESS) {
-      // Hoja actual: plana (0°), visible
+    // Enero (i=1): visible SIEMPRE, plano, debajo de la portada.
+    // Cuando la portada gira, enero se revela completo: lámina arriba, calendario abajo.
+    if (i === 1) {
       g.rotation.x = 0;
       g.visible = true;
-      g.position.z = -(i * 0.015) + 0.05; // delante durante el giro
+      g.position.z = -0.015; // justo detrás de la portada
+      return;
+    }
+
+    // Resto de hojas: ocultas hasta que sea su turno
+    if (i === pageIndex && i < MAX_PROGRESS && i !== 1) {
+      g.rotation.x = 0;
+      g.visible = true;
+      g.position.z = -(i * 0.015) + 0.05;
     } else if (i === pageIndex + 1 && pageIndex < MAX_PROGRESS) {
-      // Hoja entrante: -180° (volteada, arriba) -> 0° (plana)
       g.rotation.x = (eased - 1) * Math.PI;
       g.visible = eased > 0.001;
-      g.position.z = -(pageIndex * 0.015) + 0.1; // más delante durante el giro
+      g.position.z = -(pageIndex * 0.015) + 0.1;
     } else {
-      // Hojas pasadas o futuras: completamente volteadas, ocultas, detrás
       g.rotation.x = -Math.PI;
       g.visible = false;
       g.position.z = -i * 0.015;

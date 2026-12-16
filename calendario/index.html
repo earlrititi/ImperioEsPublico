@@ -229,28 +229,39 @@ PAGES.forEach((p, i) => {
   group.userData.flipped = false;
 
   if (p.cover) {
-    // Portada: un solo plano entero. Usamos un grupo pivote para poder
-    // girar alrededor del borde superior (que se convierte en el fold central
-    // con las arandillas) al abrir, y desplazar la portada hacia abajo.
+    // Portada dividida en dos mitades como enero: sup (arriba) e inf (abajo),
+    // unidas por el pliegue en y=0. Esto permite animar cada mitad con GSAP
+    // al abrir: la inf se queda como calendario, la sup se abre como papel
+    // hacia arriba para ocupar la posición de la lámina de enero.
     const coverPivot = new THREE.Group();
     group.add(coverPivot);
 
     const tex = loadTex(p.img);
-    const mat = new THREE.MeshStandardMaterial({
-      map: tex, roughness:.55, metalness:.05,
-      color: p.dim ? 0x9a9a9a : 0xffffff
-    });
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(PAGE_W, PAGE_H, 1, 1), mat);
-    // El borde superior de la portada queda en el origen del pivot (el fold);
-    // el plano se extiende hacia abajo desde ahí.
-    mesh.position.y = -PAGE_H / 2;
-    coverPivot.add(mesh);
+    const matSup = new THREE.MeshStandardMaterial({ map: tex, roughness:.55, metalness:.05 });
+    const matInf = new THREE.MeshStandardMaterial({ map: tex, roughness:.55, metalness:.05 });
+
+    // Mitad superior de la portada: su borde inferior está en el pliegue (y=0)
+    const supPivot = new THREE.Group();
+    supPivot.position.y = 0; // pliegue central
+    coverPivot.add(supPivot);
+    const supMesh = new THREE.Mesh(new THREE.PlaneGeometry(PAGE_W, HALF_H, 1, 1), matSup);
+    supMesh.position.y = HALF_H / 2; // centro de la mitad superior, a HALF_H/2 del pliegue
+    supPivot.add(supMesh);
+
+    // Mitad inferior de la portada: su borde superior está en el pliegue (y=0)
+    const infMesh = new THREE.Mesh(new THREE.PlaneGeometry(PAGE_W, HALF_H, 1, 1), matInf);
+    infMesh.position.y = -HALF_H / 2;
+    coverPivot.add(infMesh);
+
     // Posicionar el pivot de modo que la portada quede centrada en el viewport
     coverPivot.position.y = PAGE_H / 2;
+
     group.userData.isCover = true;
     group.userData.coverPivot = coverPivot;
-    group.userData.coverMesh = mesh;
-    group.userData.pivotY = 0; // pivote = borde superior
+    group.userData.coverSupPivot = supPivot;
+    group.userData.coverSupMesh = supMesh;
+    group.userData.coverInfMesh = infMesh;
+    group.userData.pivotY = 0;
   } else {
     // Hoja de mes: dos mitades (lámina arriba, calendario abajo) unidas
     // por la línea de arandillas en y=0 (el eje del pliegue).
@@ -287,6 +298,7 @@ const state = {
   target: 0,
   started: false,
   coverHover: 0,
+  coverOpening: false,  // true mientras GSAP anima la apertura de la portada
 };
 
 /* Easing utilities (definidas antes de applyProgress para evitar ReferenceError) */
@@ -323,24 +335,22 @@ function applyProgress(progress){
   }
 
   pageGroups.forEach((g, i) => {
-    // Portada: gira alrededor de su borde superior (el fold) hacia atrás al abrir.
-    // Mientras gira, pasa DETRÁS de enero para que enero se revele completo.
+    // Portada: dividida en dos mitades (sup e inf) con pliegue en y=0.
+    // Cuando cerrada, ambas mitades forman la portada completa centrada.
+    // Al abrir, GSAP (dismissEnter) las anima: inf se queda abajo (calendario),
+    // sup se abre como papel hacia arriba (posición de la lámina de enero).
     if (i === 0) {
       const coverPivot = g.userData.coverPivot;
       if (coverPivot) {
         if (progress < 0.02) {
+          // Respiración solo cuando está del todo cerrada
           coverPivot.rotation.x = -state.coverHover;
-        } else if (progress >= 1) {
-          coverPivot.rotation.x = -Math.PI; // completamente volteada hacia atrás
-        } else {
-          coverPivot.rotation.x = -eased * Math.PI; // girando hacia atrás, desvelando enero
+          coverPivot.position.y = PAGE_H / 2; // centrada en el viewport
+          coverPivot.scale.set(1, 1, 1);
         }
-        coverPivot.position.y = PAGE_H / 2;
-        coverPivot.scale.set(1, 1, 1);
+        // Cuando progress >= 0.02, GSAP se encarga de mover las dos mitades
       }
-      // Z-order: delante cuando cerrada, detrás cuando gira para no tapar enero
-      g.position.z = progress < 0.02 ? 0.05 : -0.05;
-      g.visible = progress < 1 || eased < 0.999;
+      g.visible = true;
       return;
     }
 
@@ -554,19 +564,24 @@ function dismissEnter(){
   if (overlay.classList.contains('hidden')) return;
   overlay.classList.add('hidden');
   const coverPivot = pageGroups[0].userData.coverPivot;
-  // La portada se queda donde está y hace zoom al abrir (ease-out, solo transform)
+  const coverSupPivot = pageGroups[0].userData.coverSupPivot;
+  const coverInfMesh = pageGroups[0].userData.coverInfMesh;
+
+  // Al abrir: la mitad inferior (inf) se queda abajo como calendario.
+  // La mitad superior (sup) se abre como un papel hacia arriba,
+  // rotando alrededor de su borde inferior (el pliegue en y=0).
   if (REDUCED_MOTION) {
-    coverPivot.scale.set(1.1, 1.1, 1.1);
-    coverPivot.position.y = (PAGE_H / 2) * 1.1;
+    coverSupPivot.rotation.x = -Math.PI;
+    coverPivot.position.y = PAGE_H / 2;
+    coverPivot.scale.set(1, 1, 1);
   } else {
-    const zoomProxy = { s: 1 };
-    gsap.to(zoomProxy, {
-      s: 1.1,
-      duration: 0.35,
-      ease: 'power2.out',
+    const supProxy = { r: 0 };
+    gsap.to(supProxy, {
+      r: -Math.PI,
+      duration: 0.8,
+      ease: 'power2.inOut',
       onUpdate: () => {
-        coverPivot.scale.set(zoomProxy.s, zoomProxy.s, zoomProxy.s);
-        coverPivot.position.y = (PAGE_H / 2) * zoomProxy.s;
+        coverSupPivot.rotation.x = supProxy.r;
       },
     });
   }

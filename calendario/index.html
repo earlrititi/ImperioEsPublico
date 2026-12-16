@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Calendario 2027 · Edición Imperial — Prototipo</title>
+<style>
+  :root{
+    --bg: #1a0f0a;
+    --accent: #c9a24a;
+    --accent-dim: #8a6f35;
+  }
+  *{ box-sizing: border-box; }
+  html,body{
+    margin:0; padding:0; width:100%; height:100%;
+    background: radial-gradient(ellipse at center, #241209 0%, #0f0805 70%, #060302 100%);
+    color:#e9ddc8;
+    font-family: Georgia, 'Times New Roman', serif;
+    overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  #app{ position:relative; width:100vw; height:100vh; }
+  #scene-container{ position:absolute; inset:0; cursor: grab; }
+  #scene-container.dragging{ cursor: grabbing; }
+  canvas{ display:block; width:100%; height:100%; }
+
+  .header{
+    position:absolute; top: 2.2vh; left:0; right:0; text-align:center;
+    pointer-events:none; z-index:5;
+  }
+  .eyebrow{
+    letter-spacing:.3em; font-size:11px; color: var(--accent-dim);
+    text-transform:uppercase; margin:0 0 6px;
+  }
+  .title{
+    font-size: clamp(20px,3vw,34px); margin:0; color:#f3e7cf;
+    font-variant: small-caps;
+  }
+  .subtitle{
+    font-size:13px; color:#b9a888; margin-top:8px; font-style:italic;
+  }
+
+  .nav-arrow{
+    position:absolute; top:50%; transform:translateY(-50%);
+    width:56px; height:56px; z-index:6; cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    color:var(--accent); font-size:26px;
+    background:transparent; border:none;
+    transition: transform 200ms cubic-bezier(0.23,1,0.32,1), opacity 200ms cubic-bezier(0.23,1,0.32,1);
+    opacity:.55;
+  }
+  .nav-arrow.prev{ left:1vw; }
+  .nav-arrow.next{ right:1vw; }
+  @media (hover:hover){
+    .nav-arrow:hover{ opacity:1; }
+    .nav-arrow.prev:hover svg{ transform: translateX(-6px); }
+    .nav-arrow.next:hover svg{ transform: translateX(6px); }
+  }
+  .nav-arrow svg{ transition: transform 200ms cubic-bezier(0.23,1,0.32,1); }
+  .nav-arrow[disabled]{ opacity:.15; pointer-events:none; }
+  @media (max-width: 760px){ .nav-arrow{ display:none; } }
+
+  .footer{
+    position:absolute; bottom:3vh; left:0; right:0; z-index:5;
+    display:flex; flex-direction:column; align-items:center; gap:14px;
+  }
+  .thumbs{ display:flex; gap:10px; }
+  .thumb{
+    width:64px; height:46px; border-radius:4px; overflow:hidden;
+    border:2px solid rgba(201,162,74,.25); background-size:cover; background-position:center;
+    cursor:pointer; opacity:.6; position:relative;
+    transition: opacity 250ms ease, border-color 250ms ease, transform 250ms ease;
+  }
+  .thumb.active{ opacity:1; border-color: var(--accent); transform: translateY(-3px); }
+  @media (hover:hover){ .thumb:hover{ opacity:.9; } }
+
+  .page-label{
+    text-transform:uppercase; letter-spacing:.25em; font-size:13px; color:#d8c7a2;
+  }
+  .page-label small{ color:#8a7452; letter-spacing:.1em; margin-left:8px; font-style:normal;}
+
+  .hint{
+    position:absolute; bottom: 1vh; left:0; right:0; text-align:center;
+    font-size:11px; color:#71604a; letter-spacing:.04em; z-index:4; pointer-events:none;
+  }
+
+  #enter-overlay{
+    position:absolute; inset:0; z-index:20; display:flex; align-items:center; justify-content:center;
+    background: radial-gradient(ellipse at center, rgba(36,18,9,.55), rgba(6,3,2,.9));
+    cursor:pointer; transition: opacity .5s ease;
+  }
+  #enter-overlay .enter-box{ text-align:center; }
+  #enter-overlay .enter-box p{ color:#9c875f; font-size:11px; letter-spacing:.2em; text-transform:uppercase; margin-top:10px;}
+  #enter-btn{
+    padding: 14px 34px; border:1px solid var(--accent); background:transparent; color:var(--accent);
+    font-family:Georgia,serif; font-size:14px; letter-spacing:.2em; text-transform:uppercase;
+    cursor:pointer; border-radius:2px;
+  }
+  #enter-overlay.hidden{ opacity:0; pointer-events:none; }
+
+  .reduced-note{
+    position:absolute; top:2vh; right:2vw; font-size:10px; color:#6b5a42; z-index:5;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="enter-overlay">
+    <div class="enter-box">
+      <button id="enter-btn">Abrir calendario</button>
+      <p>Click, tecla o scroll también empieza</p>
+    </div>
+  </div>
+
+  <div class="header">
+    <p class="eyebrow">Imperio E · Calendario</p>
+    <h1 class="title">El año, página a página</h1>
+    <p class="subtitle">Prototipo — arrastra verticalmente, usa las flechas o el teclado (↑ ↓ / ← →)</p>
+  </div>
+
+  <button class="nav-arrow prev" id="btn-prev" aria-label="Anterior">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M15 4L7 12L15 20" stroke="currentColor" stroke-width="1.5"/></svg>
+  </button>
+  <button class="nav-arrow next" id="btn-next" aria-label="Siguiente">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M9 4L17 12L9 20" stroke="currentColor" stroke-width="1.5"/></svg>
+  </button>
+
+  <div id="scene-container"></div>
+
+  <div class="footer">
+    <div class="thumbs" id="thumbs"></div>
+    <div class="page-label" id="page-label">Portada <small>01 / 05</small></div>
+  </div>
+  <div class="hint">Rotado 90° respecto al libro original — el lomo (arandillas) es ahora la línea horizontal central</div>
+  <div class="reduced-note" id="reduced-note"></div>
+</div>
+
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/Draggable.min.js"></script>
+<script src="vendor/InertiaPlugin.min.js"></script>
+
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.js" } }
+</script>
+
+<script type="module">
+import * as THREE from "three";
+
+gsap.registerPlugin(Draggable, InertiaPlugin);
+
+/* ---------------------------------------------------------------------- *
+ *  CALENDARIO 2027 — PROTOTIPO
+ *  Adaptación 90° del "libro 3D" original:
+ *   - El lomo vertical del libro -> línea de arandillas horizontal, centrada
+ *     en cada hoja (entre LAMINA_SUPERIOR y CALENDARIO_INFERIOR).
+ *   - Arrastre horizontal -> arrastre vertical con inercia y snap.
+ *   - Una única variable de progreso continuo controla el giro de TODAS
+ *     las hojas (equivalente al flipTimeline original scrubeado).
+ * ---------------------------------------------------------------------- */
+
+const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+if (REDUCED_MOTION) {
+  document.getElementById('reduced-note').textContent = 'Movimiento reducido activo';
+}
+
+const PAGES = [
+  { key:'portada',       label:'Portada',       cover:true,  img:'img/portada-2027.png' },
+  { key:'enero',         label:'Enero',         cover:false, sup:'img/enero-lamina.png',   inf:'img/enero-calendario.png' },
+  { key:'febrero',       label:'Febrero',       cover:false, sup:'img/febrero-lamina.png', inf:'img/febrero-calendario.png' },
+  { key:'marzo',         label:'Marzo',         cover:false, sup:'img/marzo-2027.png',     inf:'img/marzo-2027.png' },
+  { key:'contraportada', label:'Contraportada', cover:true,  img:'img/portada-2027.png', dim:true },
+];
+const N = PAGES.length;
+const MAX_PROGRESS = N - 1;
+
+/* ---------------- THREE SETUP ---------------- */
+const container = document.getElementById('scene-container');
+const scene = new THREE.Scene();
+
+const camera = new THREE.PerspectiveCamera(32, window.innerWidth/window.innerHeight, 0.1, 100);
+camera.position.set(0, 0, 7.2);
+
+const renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+container.appendChild(renderer.domElement);
+
+const ambient = new THREE.AmbientLight(0xffe9c7, 0.65);
+scene.add(ambient);
+const keyLight = new THREE.DirectionalLight(0xfff1d6, 1.05);
+keyLight.position.set(2.2, 2.4, 4);
+scene.add(keyLight);
+const rimLight = new THREE.DirectionalLight(0x6688ff, 0.18);
+rimLight.position.set(-3, -1.5, -2);
+scene.add(rimLight);
+
+/* world root that carries the slow ambient drift */
+const worldRoot = new THREE.Group();
+scene.add(worldRoot);
+
+/* camera rig for mouse parallax (moved via gsap.quickTo, frame-rate independent) */
+const cameraRig = new THREE.Group();
+cameraRig.add(camera);
+scene.add(cameraRig);
+
+/* ---------------- GEOMETRY / MATERIAL CONSTANTS ---------------- */
+const PAGE_W = 2.82;      // proporcion A4 apaisado (297:210)
+const PAGE_H = 2.0;
+const HALF_H = PAGE_H / 2;
+const RING_H = PAGE_W * (85/2000);
+
+const loader = new THREE.TextureLoader();
+function loadTex(url){
+  const t = loader.load(url);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+const ringsTex = loadTex('img/anillas.png');
+
+/* ---------------- BUILD PAGES ---------------- */
+const pageGroups = [];
+
+PAGES.forEach((p, i) => {
+  const group = new THREE.Group();
+  // stacked z: portada (index 0) delante, resto detrás
+  group.position.z = -i * 0.015;
+  group.userData.index = i;
+  group.userData.flipped = false;
+
+  if (p.cover) {
+    const tex = loadTex(p.img);
+    const mat = new THREE.MeshStandardMaterial({
+      map: tex, roughness:.55, metalness:.05,
+      color: p.dim ? 0x9a9a9a : 0xffffff
+    });
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(PAGE_W, PAGE_H, 1, 1), mat);
+    mesh.position.y = 0; // centrado en la línea de arandillas, como el resto
+    group.add(mesh);
+    group.userData.coverMesh = mesh;
+  } else {
+    const supTex = loadTex(p.sup);
+    const infTex = loadTex(p.inf);
+    const supMat = new THREE.MeshStandardMaterial({ map: supTex, roughness:.6 });
+    const infMat = new THREE.MeshStandardMaterial({ map: infTex, roughness:.6 });
+
+    const supMesh = new THREE.Mesh(new THREE.PlaneGeometry(PAGE_W, HALF_H, 1, 1), supMat);
+    supMesh.position.y = HALF_H/2;
+    group.add(supMesh);
+
+    const infMesh = new THREE.Mesh(new THREE.PlaneGeometry(PAGE_W, HALF_H, 1, 1), infMat);
+    infMesh.position.y = -HALF_H/2;
+    group.add(infMesh);
+
+    group.userData.supMesh = supMesh;
+  }
+
+  // tira de arandillas, siempre en la costura (y=0), ligeramente delante
+  if (!p.cover) {
+    const ringsMat = new THREE.MeshBasicMaterial({ map: ringsTex, transparent:true, depthWrite:false });
+    const ringsMesh = new THREE.Mesh(new THREE.PlaneGeometry(PAGE_W*1.02, RING_H*1.6), ringsMat);
+    ringsMesh.position.set(0, 0, 0.012);
+    ringsMesh.renderOrder = 10;
+    group.add(ringsMesh);
+  }
+
+  worldRoot.add(group);
+  pageGroups.push(group);
+});
+
+/* ---------------- STATE / PROGRESS ---------------- */
+const state = {
+  progress: 0,          // 0..MAX_PROGRESS, continuo
+  target: 0,
+  started: false,
+  coverHover: 0,
+};
+
+function applyProgress(progress){
+  progress = Math.max(0, Math.min(MAX_PROGRESS, progress));
+  state.progress = progress;
+
+  const active = progress >= 0.02;
+
+  pageGroups.forEach((g, i) => {
+    const local = Math.max(0, Math.min(1, progress - i));
+    // easing suave dentro del propio frame (curva simple tipo sine) para dar
+    // sensación de "despegue" en vez de giro lineal rígido
+    const eased = local < 1 ? Math.sin(local * Math.PI/2) : 1;
+    g.rotation.x = -eased * Math.PI;
+    // empuje trasero una vez pasado el ecuador, igual que el offset
+    // anti z-fighting del libro original (y+=0.01 / z-=0.005)
+    g.position.z = -i*0.015 - (local > 0.5 ? 0.01 : 0);
+
+    if (i === 0) {
+      // portada siempre visible
+      g.visible = true;
+    } else if (i === N - 1) {
+      // contraportada: solo se revela cuando hay progreso real
+      g.rotation.x = 0;
+      g.visible = active;
+    } else {
+      // hojas intermedias: solo visibles cuando hay progreso real
+      g.visible = active && (local < 0.999 || true);
+    }
+  });
+
+  // respiración extra de la portada solo si está cerrada del todo
+  const cover = pageGroups[0];
+  if (progress < 0.02) {
+    cover.rotation.x = -state.coverHover;
+  }
+
+  updateUI();
+}
+
+/* ---------------- UI (labels + thumbs) ---------------- */
+const thumbsEl = document.getElementById('thumbs');
+const labelEl = document.getElementById('page-label');
+const btnPrev = document.getElementById('btn-prev');
+const btnNext = document.getElementById('btn-next');
+
+PAGES.forEach((p, i) => {
+  const d = document.createElement('div');
+  d.className = 'thumb';
+  const bg = p.cover ? p.img : p.sup;
+  d.style.backgroundImage = `url(${bg})`;
+  d.dataset.index = i;
+  d.addEventListener('click', () => goTo(i));
+  thumbsEl.appendChild(d);
+});
+const thumbEls = [...thumbsEl.children];
+
+function updateUI(){
+  const idx = Math.round(state.progress);
+  labelEl.innerHTML = `${PAGES[idx].label} <small>${String(idx+1).padStart(2,'0')} / ${N}</small>`;
+  thumbEls.forEach((el, i) => el.classList.toggle('active', i === idx));
+  btnPrev.disabled = state.progress <= 0.001 && state.target <= 0.001;
+  btnNext.disabled = state.progress >= MAX_PROGRESS - 0.001 && state.target >= MAX_PROGRESS - 0.001;
+}
+applyProgress(0);
+
+/* ---------------- NAV: flechas / teclado / menu ----------------
+   Corrección aplicada desde el primer paso: el primer flip completo
+   dura lo normal, pero una tecla repetida interrumpe el tween anterior
+   en vez de encolar duraciones completas una tras otra.
+------------------------------------------------------------------ */
+let navTween = null;
+function goTo(index, opts={}){
+  index = Math.max(0, Math.min(MAX_PROGRESS, index));
+  state.target = index;
+  if (navTween) navTween.kill();
+  const dur = REDUCED_MOTION ? 0.25 : (opts.fast ? 0.5 : 0.9);
+  navTween = gsap.to(state, {
+    progress: index,
+    duration: dur,
+    ease: REDUCED_MOTION ? 'none' : 'power3.inOut',
+    onUpdate: () => applyProgress(state.progress),
+  });
+}
+btnPrev.addEventListener('click', () => goTo(Math.round(state.progress) - 1));
+btnNext.addEventListener('click', () => goTo(Math.round(state.progress) + 1));
+
+let lastKeyTime = 0;
+window.addEventListener('keydown', (e) => {
+  if (!['ArrowRight','ArrowDown','ArrowLeft','ArrowUp'].includes(e.key)) return;
+  e.preventDefault();
+  dismissEnter();
+  const now = performance.now();
+  const fast = now - lastKeyTime < 700; // repeticion rapida -> transicion corta
+  lastKeyTime = now;
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+    goTo(Math.round(state.target) + 1, { fast });
+  } else {
+    goTo(Math.round(state.target) - 1, { fast });
+  }
+});
+
+/* ---------------- DRAG (vertical, con inercia y snap) ---------------- */
+const DRAG_DISTANCE_PER_PAGE = window.innerHeight * 0.6;
+
+/* Proxy invisible: Draggable necesita mover un elemento real (transform),
+   pero no queremos desplazar el canvas visualmente — solo leer su "y"
+   como mando del progreso. El contenedor solo sirve de zona de disparo
+   (trigger) y de cursor. */
+const dragProxy = document.createElement('div');
+dragProxy.style.cssText = 'position:fixed; top:0; left:0; width:1px; height:1px; opacity:0; pointer-events:none;';
+document.body.appendChild(dragProxy);
+
+let dragStartProgress = 0;
+
+Draggable.create(dragProxy, {
+  type: 'y',
+  trigger: container,
+  inertia: true,
+  allowContextMenu: true,
+  onPress() {
+    dismissEnter();
+    container.classList.add('dragging');
+    if (navTween) navTween.kill();
+    dragStartProgress = state.progress;
+  },
+  onDrag() {
+    applyProgress(dragStartProgress - this.y / DRAG_DISTANCE_PER_PAGE);
+    state.target = state.progress;
+  },
+  onThrowUpdate() {
+    applyProgress(dragStartProgress - this.y / DRAG_DISTANCE_PER_PAGE);
+  },
+  onRelease() {
+    container.classList.remove('dragging');
+    if (!this.tween) settleDrag();
+  },
+  onThrowComplete() {
+    settleDrag();
+  }
+});
+
+function settleDrag(){
+  gsap.set(dragProxy, { y: 0 });
+  const settle = Math.round(state.progress);
+  goTo(settle, { fast:true });
+}
+
+/* ---------------- HOVER "RESPIRACION" DE LA PORTADA ---------------- */
+let idleHoverTl = null;
+function startIdleBreath(){
+  if (idleHoverTl || REDUCED_MOTION) return;
+  idleHoverTl = gsap.to(state, {
+    coverHover: 0.075,
+    duration: 2.3,
+    ease: 'sine.inOut',
+    yoyo: true,
+    repeat: -1,
+    repeatDelay: 4,
+    onUpdate: () => { if (state.progress < 0.02) applyProgress(state.progress); }
+  });
+}
+function stopIdleBreath(){
+  if (idleHoverTl){ idleHoverTl.kill(); idleHoverTl = null; }
+  gsap.to(state, { coverHover: 0, duration:.5, ease:'sine.out', onUpdate:()=>applyProgress(state.progress) });
+}
+container.addEventListener('mouseenter', () => {
+  if (state.progress < 0.02) {
+    gsap.to(state, { coverHover: Math.PI/32, duration:.75, ease:'power4.out', onUpdate:()=>applyProgress(state.progress) });
+  }
+});
+container.addEventListener('mouseleave', () => {
+  gsap.to(state, { coverHover: 0, duration:.5, ease:'sine.out', onUpdate:()=>applyProgress(state.progress) });
+});
+startIdleBreath();
+
+/* ---------------- PARALLAX DE RATON (spring, independiente de Hz) ----------------
+   Corrección aplicada: en vez de un lerp fijo por frame (dependiente del
+   refresco de pantalla), usamos gsap.quickTo, que internamente actua como
+   un resorte con duracion fija, igual de rapido a 60Hz que a 120Hz.
+------------------------------------------------------------------------------- */
+const qCamX = gsap.quickTo(cameraRig.rotation, 'y', { duration: 0.9, ease:'power3' });
+const qCamY = gsap.quickTo(cameraRig.rotation, 'x', { duration: 0.9, ease:'power3' });
+const qLightX = gsap.quickTo(keyLight.position, 'x', { duration: 0.9, ease:'power3' });
+
+let isTouch = false;
+window.addEventListener('pointerdown', (e) => { isTouch = e.pointerType === 'touch'; });
+
+window.addEventListener('pointermove', (e) => {
+  if (REDUCED_MOTION || isTouch) return;
+  const nx = (e.clientX / window.innerWidth) * 2 - 1;
+  const ny = (e.clientY / window.innerHeight) * 2 - 1;
+  qCamX(nx * 0.12);
+  qCamY(-ny * 0.08);
+  qLightX(2.2 + nx * 1.4);
+});
+
+/* ---------------- DRIFT AMBIENTAL (casi imperceptible) ---------------- */
+let driftAmp = 1;
+function tickAmbient(t){
+  if (REDUCED_MOTION) return;
+  worldRoot.rotation.x = Math.sin(t/60000) * 0.03 * driftAmp;
+  worldRoot.rotation.y = Math.sin(t/30000) * 0.04 * driftAmp;
+}
+
+/* ---------------- ENTER OVERLAY ---------------- */
+const overlay = document.getElementById('enter-overlay');
+function dismissEnter(){
+  if (overlay.classList.contains('hidden')) return;
+  overlay.classList.add('hidden');
+  driftAmp = 8; // mas visible en landing, como el original (x8)
+  gsap.delayedCall(1.2, () => { driftAmp = 2; }); // tras entrar, x2
+}
+document.getElementById('enter-btn').addEventListener('click', dismissEnter);
+overlay.addEventListener('click', dismissEnter);
+
+/* ---------------- RESIZE ---------------- */
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+/* ---------------- RENDER LOOP ---------------- */
+function animate(t){
+  tickAmbient(t);
+  renderer.render(scene, camera);
+  requestAnimationFrame(animate);
+}
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>

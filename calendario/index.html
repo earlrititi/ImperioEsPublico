@@ -339,16 +339,14 @@ function applyProgress(progress){
     // Cuando cerrada, ambas mitades forman la portada completa centrada.
     // Al abrir, GSAP (dismissEnter) las anima: inf se queda abajo (calendario),
     // sup se abre como papel hacia arriba (posición de la lámina de enero).
+    // applyProgress NO toca la portada mientras GSAP anima (coverOpening).
     if (i === 0) {
       const coverPivot = g.userData.coverPivot;
-      if (coverPivot) {
-        if (progress < 0.02) {
-          // Respiración solo cuando está del todo cerrada
-          coverPivot.rotation.x = -state.coverHover;
-          coverPivot.position.y = PAGE_H / 2; // centrada en el viewport
-          coverPivot.scale.set(1, 1, 1);
-        }
-        // Cuando progress >= 0.02, GSAP se encarga de mover las dos mitades
+      if (coverPivot && !state.coverOpening && progress < 0.02) {
+        // Respiración solo cuando está del todo cerrada y sin animación de apertura
+        coverPivot.rotation.x = -state.coverHover;
+        coverPivot.position.y = PAGE_H / 2; // centrada en el viewport
+        coverPivot.scale.set(1, 1, 1);
       }
       g.visible = true;
       return;
@@ -567,21 +565,33 @@ function dismissEnter(){
   const coverSupPivot = pageGroups[0].userData.coverSupPivot;
   const coverInfMesh = pageGroups[0].userData.coverInfMesh;
 
-  // Al abrir: la mitad inferior (inf) se queda abajo como calendario.
-  // La mitad superior (sup) se abre como un papel hacia arriba,
-  // rotando alrededor de su borde inferior (el pliegue en y=0).
+  state.coverOpening = true;
+
+  // Al abrir: la portada baja hacia la posición del calendario (abajo)
+  // y su mitad superior se abre como un papel hacia arriba (rotación X alrededor del pliegue)
+  // para ocupar la posición de la lámina de enero.
   if (REDUCED_MOTION) {
+    coverPivot.position.y = 0;
     coverSupPivot.rotation.x = -Math.PI;
-    coverPivot.position.y = PAGE_H / 2;
     coverPivot.scale.set(1, 1, 1);
+    state.coverOpening = false;
+    state.progress = 1;
   } else {
-    const supProxy = { r: 0 };
-    gsap.to(supProxy, {
-      r: -Math.PI,
+    const openProxy = { y: PAGE_H / 2, r: 0 };
+    gsap.to(openProxy, {
+      y: 0,           // portada baja hacia la posición del calendario (abajo)
+      r: -Math.PI,    // mitad superior se abre como papel hacia arriba
       duration: 0.8,
       ease: 'power2.inOut',
       onUpdate: () => {
-        coverSupPivot.rotation.x = supProxy.r;
+        coverPivot.position.y = openProxy.y;
+        coverSupPivot.rotation.x = openProxy.r;
+      },
+      onComplete: () => {
+        state.coverOpening = false;
+        state.progress = 1;
+        // Después de abrir, la portada queda detrás de enero
+        coverPivot.position.z = -0.05;
       },
     });
   }

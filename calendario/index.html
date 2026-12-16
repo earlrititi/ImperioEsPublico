@@ -289,13 +289,30 @@ const state = {
   coverHover: 0,
 };
 
+/* Easing utilities (definidas antes de applyProgress para evitar ReferenceError) */
+function cubicBezier(x1, y1, x2, y2) {
+  return function (t) {
+    var lo = 0;
+    var hi = 1;
+    var u = t;
+    for (var i = 0; i < 18; i++) {
+      var mt = 1 - u;
+      var x = 3 * mt * mt * u * x1 + 3 * mt * u * u * x2 + u * u * u;
+      if (x < t) lo = u; else hi = u;
+      u = (lo + hi) / 2;
+    }
+    var mv = 1 - u;
+    return 3 * mv * mv * u * y1 + 3 * mv * u * u * y2 + u * u * u;
+  };
+}
+var easePower3InOut = cubicBezier(0.77, 0, 0.175, 1);
+
 function applyProgress(progress){
   progress = Math.max(0, Math.min(MAX_PROGRESS, progress));
   state.progress = progress;
 
   const pageIndex = Math.floor(progress);
   const local = progress - pageIndex;           // 0..1 dentro del giro actual
-  const eased = local < 1 ? Math.sin(local * Math.PI / 2) : 1;
 
   // Respiración de la portada solo cuando está del todo cerrada
   if (progress < 0.02) {
@@ -305,51 +322,42 @@ function applyProgress(progress){
   }
 
   pageGroups.forEach((g, i) => {
-    // Portada: gira alrededor de su borde superior (el fold), no del centro del grupo
+    // Cada página rota individualmente según cuánto ha "pasado" su índice
+    // (modelo flipTimeline de la referencia: ease "none", progreso continuo)
+    const pageLocal = Math.max(0, Math.min(1, progress - i));
+    const pageEased = pageLocal < 1 ? easePower3InOut(pageLocal) : 1;
+    const angle = -pageEased * Math.PI;         // 0° a -180°
+
     if (i === 0) {
-      if (progress < 0.02) {
-        g.visible = true;
-        return;
-      }
+      // Portada: gira alrededor de su borde superior (el fold)
       const coverPivot = g.userData.coverPivot;
       if (coverPivot) {
-        // Cuando ya pasamos de la portada (progress >= 1), queda completamente volteada
-        const targetAngle = progress >= 1 ? Math.PI : eased * Math.PI;
-        coverPivot.rotation.x = -targetAngle;
-        coverPivot.visible = !(progress >= 1 && eased >= 0.999);
-        coverPivot.position.z = progress >= 1 ? 0 : (eased > 0.5 ? 0.04 : 0);
-        // Al empezar el curl se resuelve el zoom de entrada
-        coverPivot.scale.set(1, 1, 1);
+        if (progress < 0.02) {
+          coverPivot.rotation.x = -state.coverHover;
+        } else {
+          coverPivot.rotation.x = angle;
+        }
         coverPivot.position.y = PAGE_H / 2;
+        coverPivot.scale.set(1, 1, 1);
       }
-      g.visible = !(progress >= 1 && eased >= 0.999);
+      g.visible = pageLocal < 0.999;  // ocultar cuando esté completamente volteada
       return;
     }
 
-    if (i < pageIndex) {
-      // Hoja ya pasada: completamente volteada, oculta
-      g.rotation.x = -Math.PI;
-      g.visible = false;
-      g.position.z = -i * 0.015;
-    } else if (i === pageIndex && i < MAX_PROGRESS) {
-      // Hoja actual: plana, visible
-      g.rotation.x = 0;
+    // Z-order: la página que se voltea (pageIndex) y la siguiente (pageIndex+1) van delante
+    if (i === pageIndex || i === pageIndex + 1) {
       g.visible = true;
-      g.position.z = -i * 0.015;
-    } else if (i === pageIndex + 1 && pageIndex < MAX_PROGRESS) {
-      // Hoja entrante: -180° (dada la vuelta, arriba) -> 0° (plana)
-      g.rotation.x = (eased - 1) * Math.PI;
-      g.visible = eased > 0.001;
-      g.position.z = -(pageIndex) * 0.015 + 0.05; // delante durante el giro
+      g.position.z = -(i * 0.015) + (i === pageIndex + 1 ? 0.1 : 0.05);
     } else {
-      // Hojas futuras: dadas la vuelta, ocultas
-      g.rotation.x = -Math.PI;
+      // Páginas pasadas o futuras: rotadas completamente, detrás
       g.visible = false;
       g.position.z = -i * 0.015;
     }
+
+    g.rotation.x = angle;
   });
 
-  // Estado final: última hoja (contraportada) plana y visible
+  // Estado final: contraportada plana y visible
   if (progress >= MAX_PROGRESS) {
     pageGroups[MAX_PROGRESS].rotation.x = 0;
     pageGroups[MAX_PROGRESS].visible = true;

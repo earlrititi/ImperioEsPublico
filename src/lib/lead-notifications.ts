@@ -5,7 +5,7 @@ import { claimStripeEvent, completeStripeEvent, failStripeEvent } from "./stripe
 import { optionalEnv, database } from "./reservations";
 
 export async function notifyLead(params: {
-  kind: "registration" | "manifesto" | "newsletter" | "subscription_interest" | "cookie_banner";
+  kind: "registration" | "manifesto" | "newsletter" | "subscription_interest" | "cookie_banner" | "calendario";
   reference: string;
   email: string;
   name?: string;

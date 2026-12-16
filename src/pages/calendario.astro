@@ -1,0 +1,749 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { withBase } from "../utils/basePath";
+---
+
+<Layout
+  title="Calendario 2027 | Imperio Español"
+  description="Explora el Calendario 2027 de Imperio Español página a página y reserva tu ejemplar."
+  navigation="home"
+  showFooter={false}
+>
+  <main class="ical" id="ical" data-state="landing" data-home-mark-surface="black">
+    <div class="ical-calendario">
+      <p class="ical-kicker">Imperio E · Calendario</p>
+      <h1 class="ical-title">El año, página a página</h1>
+      <p class="ical-lede">Haz clic en el calendario, arrastra hacia arriba o usa las flechas para pasar las hojas.</p>
+
+      <div class="ical-actions">
+        <button class="ical-reserve-cta" id="ical-reserve-cta" type="button">
+          Reservar
+        </button>
+      </div>
+
+      <section class="ical-stage" id="ical-stage">
+        <div class="ical-book" id="ical-book" tabindex="0" role="region" aria-roledescription="calendario interactivo" aria-label="Calendario. Haz clic, arrastra hacia arriba o abajo o usa las flechas del teclado para pasar las hojas.">
+          <div class="ical-canvas" id="ical-canvas" aria-hidden="true" hidden></div>
+          <div class="ical-fallback" id="ical-fallback" aria-hidden="true">
+            <img src={withBase("/calendario/preview/portada-2027.jpg")} alt="" fetchpriority="high" />
+          </div>
+          <div class="ical-final-reserve" id="ical-final-reserve" hidden>
+            <p class="ical-base-message">Si quieres ver los siguientes meses, resérvalo.</p>
+            <p class="ical-base-note">No haremos muchos.</p>
+            <button class="ical-base-cta" type="button" data-ical-open-modal>Reservar</button>
+          </div>
+        </div>
+
+        <button class="ical-enter" id="ical-enter" type="button">
+          Abrir el calendario
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+        </button>
+
+        <button class="ical-arrow ical-prev" id="ical-prev" type="button" aria-label="Página anterior">
+          <span class="ical-arrow-icon" aria-hidden="true"><svg viewBox="0 0 30 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6h27M23 1l5 5-5 5"/></svg></span>
+        </button>
+        <button class="ical-arrow ical-next" id="ical-next" type="button" aria-label="Página siguiente">
+          <span class="ical-arrow-icon" aria-hidden="true"><svg viewBox="0 0 30 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6h27M23 1l5 5-5 5"/></svg></span>
+        </button>
+      </section>
+
+      <nav class="ical-thumbs" id="ical-thumbs" aria-label="Ir a una página del calendario"></nav>
+
+      <div class="ical-caption" id="ical-caption">
+        <p class="ical-month-label" id="ical-month-label">Portada</p>
+        <p class="ical-count" id="ical-count">01 / 05</p>
+      </div>
+
+      <p class="ical-hint" id="ical-hint">Arrastra hacia arriba para pasar la hoja</p>
+      <p class="ical-sr-only" id="ical-live" aria-live="polite"></p>
+    </div>
+
+    <div class="ical-modal" id="ical-modal" hidden role="dialog" aria-modal="true" aria-labelledby="ical-modal-title">
+      <div class="ical-modal-backdrop" data-ical-close></div>
+      <div class="ical-modal-card" role="document">
+        <button class="ical-modal-close" id="ical-modal-close" type="button" aria-label="Cerrar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+        <p class="ical-modal-kicker">Imperio E · Calendario 2027</p>
+        <h2 class="ical-modal-title" id="ical-modal-title">Reserva tu calendario</h2>
+        <p class="ical-modal-copy">Introduce tu correo electrónico para guardar tu reserva y avisarte en cuanto esté disponible.</p>
+
+        <form class="ical-modal-form" id="ical-reserve-form" novalidate>
+          <label class="ical-modal-label" for="ical-reserve-email">Correo electrónico</label>
+          <input
+            class="ical-modal-input"
+            id="ical-reserve-email"
+            name="email"
+            type="email"
+            required
+            autocomplete="email"
+            inputmode="email"
+            placeholder="tu@correo.com"
+          />
+          <button class="ical-modal-submit" id="ical-reserve-submit" type="submit">
+            Reservar
+          </button>
+          <p class="ical-modal-status" id="ical-reserve-status" aria-live="polite"></p>
+        </form>
+
+        <p class="ical-modal-legal">
+          Al reservar aceptas nuestra <a href={withBase("/legal/privacidad")}>Política de privacidad</a>.
+        </p>
+      </div>
+    </div>
+  </main>
+
+  <style is:global>
+    .ical, .ical *, .ical *::before, .ical *::after { box-sizing: border-box; }
+
+    .ical {
+      --cal-gold: #c9a35c;
+      --cal-gold-soft: rgba(201, 163, 92, .55);
+      --cal-paper: #e9d8c0;
+      --cal-ink: #f3e9d7;
+      --cal-muted: rgba(243, 233, 215, .62);
+      --cal-ease-out: cubic-bezier(.23, 1, .32, 1);
+      --ical-chrome: 256px;
+      font-family: Georgia, "Times New Roman", serif;
+      color: var(--cal-ink);
+      min-height: 100vh;
+      min-height: 100dvh;
+      padding: 0;
+      background-color: #120d0a;
+      background-image:
+        radial-gradient(ellipse 70% 52% at 50% 30%, rgba(201, 163, 92, .13), transparent 70%),
+        radial-gradient(ellipse 120% 90% at 50% 110%, rgba(69, 39, 20, .35), transparent 65%);
+    }
+
+    .ical-calendario {
+      height: 100vh;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding: 40px 16px 12px;
+      text-align: center;
+    }
+
+    .ical-kicker {
+      position: relative;
+      z-index: 2;
+      margin: 0 0 4px;
+      font-size: 10px;
+      letter-spacing: .34em;
+      text-transform: uppercase;
+      color: var(--cal-gold);
+    }
+
+    .ical-title {
+      position: relative;
+      z-index: 2;
+      margin: 0;
+      font-size: clamp(20px, 3.2vw, 27px);
+      line-height: 1.15;
+      font-weight: 400;
+      letter-spacing: .04em;
+    }
+
+    .ical-lede {
+      position: relative;
+      z-index: 2;
+      margin: 5px auto 0;
+      max-width: 72ch;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: var(--cal-muted);
+    }
+
+    .ical-actions {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      justify-content: center;
+      margin-top: 10px;
+    }
+
+    .ical-reserve-cta {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 9px 26px;
+      border-radius: 999px;
+      border: 1px solid var(--cal-gold);
+      background: rgba(201, 163, 92, .16);
+      color: var(--cal-ink);
+      font: inherit;
+      font-size: 12px;
+      letter-spacing: .22em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background 180ms var(--cal-ease-out), color 180ms var(--cal-ease-out), transform 160ms var(--cal-ease-out), box-shadow 180ms var(--cal-ease-out);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, .35);
+    }
+
+    .ical-reserve-cta:hover {
+      background: var(--cal-gold);
+      color: #1d1209;
+      box-shadow: 0 8px 24px rgba(201, 163, 92, .24);
+    }
+
+    .ical-reserve-cta:active {
+      transform: scale(.96);
+    }
+
+    .ical-stage {
+      position: relative;
+      z-index: 1;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+      margin: 10px 0 0;
+    }
+
+    .ical-stage { container-type: size; }
+    .ical-book {
+      position: absolute;
+      inset: 0;
+      outline: none;
+      touch-action: none;
+      cursor: grab;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .ical-book.is-dragging { cursor: grabbing; }
+    .ical-book:focus-visible { outline: 1px solid var(--cal-gold); outline-offset: -2px; }
+    .ical-canvas { position: absolute; inset: 0; }
+    .ical-canvas canvas { display: block; width: 100%; height: 100%; }
+    .ical-canvas[hidden], .ical-fallback[hidden], .ical-final-reserve[hidden], .ical-enter[hidden] { display: none; }
+    .ical-fallback {
+      position: absolute;
+      left: 50%; top: 50%;
+      transform: translate(-50%,-50%);
+      width: min(88cqw, 118cqh);
+      display: flex;
+      flex-direction: column;
+      filter: drop-shadow(0 10px 24px rgba(0,0,0,.4));
+    }
+    .ical-fallback.is-open { width: min(88cqw, 63cqh); }
+    .ical-fallback img { display: block; width: 100%; height: auto; }
+    .ical-fallback.is-final { aspect-ratio: 297 / 420; background: #35180c; }
+    .ical-final-reserve {
+      position: absolute;
+      left: 50%; top: 50%;
+      transform: translate(-50%,-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      width: min(76cqw, 56cqh, 340px);
+      padding: 14px;
+      text-align: center;
+      cursor: default;
+    }
+    .ical-base-message {
+      margin: 0;
+      max-width: 24ch;
+      font-size: clamp(16px, 2.5vw, 24px);
+      line-height: 1.35;
+      color: var(--cal-ink);
+    }
+    .ical-base-note {
+      margin: 0;
+      font-size: 11px;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      color: var(--cal-gold);
+    }
+    .ical-base-cta {
+      margin-top: 6px;
+      padding: 10px 22px;
+      border-radius: 999px;
+      border: 1px solid var(--cal-gold);
+      background: var(--cal-gold);
+      color: #1d1209;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    .ical-base-cta:hover { filter: brightness(1.08); }
+    .ical-thumb-reserve { display: grid; place-items: center; width: 100%; height: 100%; color: var(--cal-gold); font-size: 16px; }
+    .ical-thumb-reserve + .ical-thumb-label { font-size: 7px; letter-spacing: 0; }
+
+    .ical-enter {
+      position: absolute;
+      left: 50%;
+      bottom: 10px;
+      z-index: 65;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 24px;
+      border-radius: 999px;
+      border: 1px solid var(--cal-gold-soft);
+      background: rgba(24, 15, 9, .78);
+      color: var(--cal-ink);
+      font: inherit;
+      font-size: 13px;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      cursor: pointer;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(-50%) translateY(8px);
+      transition: opacity 600ms var(--cal-ease-out), transform 600ms var(--cal-ease-out), background 180ms var(--cal-ease-out), color 180ms var(--cal-ease-out);
+    }
+
+    .ical-enter.is-visible { opacity: 1; pointer-events: auto; transform: translateX(-50%) translateY(0); }
+    .ical-enter:hover { background: var(--cal-gold); color: #1d1209; }
+    .ical-enter:active { transform: translateX(-50%) scale(.95); transition-duration: 160ms; }
+    .ical-enter svg { width: 16px; height: 16px; }
+
+    .ical-arrow {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      z-index: 70;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      width: calc(50% - 320px);
+      min-width: 76px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--cal-gold);
+      cursor: pointer;
+      opacity: 0;
+      transition: opacity 500ms var(--cal-ease-out);
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .ical[data-state="entered"] .ical-arrow { opacity: 1; }
+    .ical[data-state="entered"] .ical-arrow.is-disabled { opacity: .2; pointer-events: none; }
+    .ical-prev { left: 0; }
+    .ical-next { right: 0; }
+
+    .ical-arrow-icon svg {
+      display: block;
+      width: 34px;
+      height: 14px;
+      transition: transform 200ms ease;
+    }
+
+    .ical-prev .ical-arrow-icon svg { transform: scaleX(-1); }
+    .ical-prev:hover .ical-arrow-icon svg { transform: translate3d(-12px, 0, 0) scaleX(-1); }
+    .ical-next:hover .ical-arrow-icon svg { transform: translate3d(12px, 0, 0); }
+
+    @media (min-width: 1024px) {
+      .ical-arrow { display: flex; }
+    }
+
+    .ical-thumbs {
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      gap: 10px;
+      min-height: 44px;
+      margin-top: 4px;
+      pointer-events: none;
+    }
+
+    .ical[data-state="entered"] .ical-thumbs { pointer-events: auto; }
+
+    .ical-thumb {
+      position: relative;
+      width: 56px;
+      height: 40px;
+      padding: 0;
+      border-radius: 6px;
+      border: 1px solid rgba(201, 163, 92, .35);
+      background: #2a1a10;
+      overflow: hidden;
+      cursor: pointer;
+      opacity: 0;
+      transform: translateX(-14px) scale(.01);
+      transition:
+        transform 500ms cubic-bezier(.34, 1.56, .64, 1),
+        opacity 500ms ease-out;
+      transition-delay: calc(var(--i) * 80ms), calc(var(--i) * 100ms);
+    }
+
+    .ical-thumbs.is-shown .ical-thumb { opacity: 1; transform: translateX(0) scale(1); }
+    .ical-thumbs.is-shown .ical-thumb.is-active { transform: scale(1.12); border-color: var(--cal-gold); box-shadow: 0 0 0 2px var(--cal-gold); }
+
+    .ical-thumbs.is-settled .ical-thumb {
+      transition: transform 300ms var(--cal-ease-out), opacity 300ms var(--cal-ease-out), margin 300ms var(--cal-ease-out);
+      transition-delay: 0ms;
+    }
+
+    .ical-thumbs.is-settled:hover .ical-thumb { opacity: .6; }
+    .ical-thumbs.is-settled .ical-thumb:hover {
+      opacity: 1;
+    }
+
+    .ical-thumb img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+      -webkit-user-drag: none;
+    }
+
+    .ical-thumbs.is-settled .ical-thumb:hover img {
+      animation: ical-shimmer 450ms ease-in-out infinite alternate;
+    }
+
+    @keyframes ical-shimmer {
+      from { filter: brightness(1); }
+      to { filter: brightness(1.22); }
+    }
+
+    .ical-thumb-label {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 10px 4px 4px;
+      background: linear-gradient(180deg, transparent, rgba(10, 5, 2, .72));
+      color: #f3e9d7;
+      font-size: 9px;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      text-align: center;
+      opacity: 0;
+      transition: opacity 180ms var(--cal-ease-out);
+      pointer-events: none;
+    }
+
+    .ical-thumb:hover .ical-thumb-label,
+    .ical-thumb.is-active .ical-thumb-label { opacity: 1; }
+
+    .ical-caption {
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: 16px;
+      margin-top: 10px;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 1000ms var(--cal-ease-out), transform 1000ms var(--cal-ease-out);
+    }
+
+    .ical[data-state="entered"] .ical-caption { opacity: 1; transform: translateY(0); }
+
+    .ical-month-label {
+      margin: 0;
+      color: var(--cal-ink);
+      font-size: 21px;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+    }
+
+    .ical-count {
+      margin: 0;
+      font-size: 12px;
+      letter-spacing: .22em;
+      color: var(--cal-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ical-caption.is-swapping .ical-month-label,
+    .ical-caption.is-swapping .ical-count {
+      animation: ical-caption-swap 260ms var(--cal-ease-out);
+    }
+
+    @keyframes ical-caption-swap {
+      from { opacity: 0; transform: translateY(7px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .ical-hint {
+      margin: 8px 0 0;
+      font-size: 12.5px;
+      letter-spacing: .08em;
+      color: var(--cal-muted);
+      opacity: 0;
+      transition: opacity 500ms var(--cal-ease-out);
+    }
+
+    .ical[data-state="entered"] .ical-hint:not(.is-dismissed) { opacity: 1; }
+    .ical-hint.is-dismissed { opacity: 0; }
+
+    .ical-sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+
+    /* Reservation modal */
+    .ical-modal[hidden] { display: none; }
+    .ical-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .ical-modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(10, 6, 4, .78);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+
+    .ical-modal-card {
+      position: relative;
+      z-index: 1;
+      width: min(100%, 430px);
+      padding: 32px 26px 26px;
+      border-radius: 16px;
+      border: 1px solid rgba(201, 163, 92, .42);
+      background:
+        radial-gradient(ellipse 90% 60% at 50% 0%, rgba(201, 163, 92, .12), transparent 65%),
+        #1a110b;
+      color: var(--cal-ink);
+      box-shadow: 0 28px 70px rgba(0, 0, 0, .72);
+      text-align: left;
+    }
+
+    .ical-modal-close {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      width: 34px;
+      height: 34px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid rgba(201, 163, 92, .25);
+      border-radius: 999px;
+      background: transparent;
+      color: var(--cal-muted);
+      cursor: pointer;
+      transition: color 160ms ease, border-color 160ms ease, background 160ms ease;
+    }
+
+    .ical-modal-close:hover {
+      color: var(--cal-ink);
+      border-color: var(--cal-gold);
+      background: rgba(201, 163, 92, .1);
+    }
+
+    .ical-modal-close svg { width: 16px; height: 16px; }
+
+    .ical-modal-kicker {
+      margin: 0 0 6px;
+      font-size: 10px;
+      letter-spacing: .28em;
+      text-transform: uppercase;
+      color: var(--cal-gold);
+    }
+
+    .ical-modal-title {
+      margin: 0 0 8px;
+      font-size: 24px;
+      font-weight: 400;
+      line-height: 1.2;
+      color: var(--cal-ink);
+    }
+
+    .ical-modal-copy {
+      margin: 0 0 20px;
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--cal-muted);
+    }
+
+    .ical-modal-form {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .ical-modal-label {
+      font-size: 11px;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      color: var(--cal-gold);
+    }
+
+    .ical-modal-input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(201, 163, 92, .35);
+      background: rgba(12, 8, 5, .8);
+      color: var(--cal-ink);
+      font: inherit;
+      font-size: 15px;
+      outline: none;
+      transition: border-color 160ms ease, box-shadow 160ms ease;
+    }
+
+    .ical-modal-input::placeholder { color: rgba(243, 233, 215, .36); }
+    .ical-modal-input:focus {
+      border-color: var(--cal-gold);
+      box-shadow: 0 0 0 2px rgba(201, 163, 92, .22);
+    }
+
+    .ical-modal-submit {
+      margin-top: 4px;
+      padding: 12px 20px;
+      border-radius: 999px;
+      border: 1px solid var(--cal-gold);
+      background: var(--cal-gold);
+      color: #1d1209;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: filter 160ms ease, transform 160ms ease, opacity 160ms ease;
+    }
+
+    .ical-modal-submit:hover:not(:disabled) { filter: brightness(1.08); }
+    .ical-modal-submit:active:not(:disabled) { transform: scale(.98); }
+    .ical-modal-submit:disabled { opacity: .6; cursor: wait; }
+
+    .ical-modal-status {
+      min-height: 20px;
+      margin: 4px 0 0;
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: var(--cal-muted);
+    }
+
+    .ical-modal-status.is-error { color: #f2a08b; }
+    .ical-modal-status.is-success { color: #d9be83; }
+
+    .ical-modal-legal {
+      margin: 14px 0 0;
+      font-size: 12px;
+      line-height: 1.45;
+      color: rgba(243, 233, 215, .48);
+    }
+
+    .ical-modal-legal a {
+      color: var(--cal-gold);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    @media (max-width: 640px) {
+      .ical-thumb { width: 48px; height: 36px; }
+      .ical-base-mark { font-size: 38px; }
+      .ical-modal-card { padding: 26px 20px 22px; }
+    }
+
+    @media (hover: none), (pointer: coarse) {
+      .ical-thumb:hover img { animation: none; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .ical-arrow, .ical-thumb, .ical-caption, .ical-hint, .ical-enter, .ical-reserve-cta { transition-duration: 60ms; }
+      .ical-caption.is-swapping .ical-month-label,
+      .ical-caption.is-swapping .ical-count { animation: none; }
+      .ical-thumbs.is-settled .ical-thumb:hover img { animation: none; }
+    }
+  </style>
+
+  <script is:inline type="module" src={withBase("/calendario/viewer.js")}></script>
+
+  <script is:inline>
+  (function () {
+    "use strict";
+    /* Reservar CTA & Modal */
+    var reserveCta = document.getElementById("ical-reserve-cta");
+    var modal = document.getElementById("ical-modal");
+    var modalClose = document.getElementById("ical-modal-close");
+    var reserveForm = document.getElementById("ical-reserve-form");
+    var emailInput = document.getElementById("ical-reserve-email");
+    var submitBtn = document.getElementById("ical-reserve-submit");
+    var statusEl = document.getElementById("ical-reserve-status");
+
+    function setStatus(message, kind) {
+      statusEl.textContent = message || "";
+      statusEl.className = "ical-modal-status" + (kind ? " is-" + kind : "");
+    }
+
+    function openModal() {
+      modal.hidden = false;
+      setStatus("", "");
+      window.requestAnimationFrame(function () {
+        if (emailInput) emailInput.focus();
+      });
+    }
+
+    function closeModal() {
+      if (modal.hidden) return;
+      modal.hidden = true;
+      if (reserveCta) reserveCta.focus();
+    }
+
+    reserveCta.addEventListener("click", openModal);
+    document.querySelectorAll("[data-ical-open-modal]").forEach(function (el) {
+      el.addEventListener("click", openModal);
+    });
+    modalClose.addEventListener("click", closeModal);
+    modal.querySelectorAll("[data-ical-close]").forEach(function (el) {
+      el.addEventListener("click", closeModal);
+    });
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && !modal.hidden) {
+        event.preventDefault();
+        closeModal();
+      }
+    });
+
+    reserveForm.addEventListener("submit", async function (event) {
+      event.preventDefault();
+      var email = (emailInput.value || "").trim();
+      if (!email || !emailInput.checkValidity()) {
+        setStatus("Introduce un correo electrónico válido.", "error");
+        emailInput.focus();
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Guardando…";
+      setStatus("", "");
+
+      try {
+        var res = await fetch("/api/calendario-lead", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Accept": "application/json" },
+          body: JSON.stringify({ email: email })
+        });
+        var data = await res.json().catch(function () { return {}; });
+        if (!res.ok || !data.ok) {
+          setStatus(data.error || "No se pudo guardar tu correo. Inténtalo de nuevo.", "error");
+          return;
+        }
+        setStatus(
+          data.existing
+            ? "Tu correo ya estaba registrado. Te avisaremos en cuanto se abran las reservas."
+            : "¡Reserva registrada! Te avisaremos en tu correo en cuanto esté disponible.",
+          "success"
+        );
+        reserveForm.reset();
+      } catch (err) {
+        setStatus("Error de conexión. Inténtalo de nuevo.", "error");
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Reservar";
+      }
+    });
+  })();
+  </script>
+</Layout>

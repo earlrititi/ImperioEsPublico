@@ -71,12 +71,14 @@ if (root && !root.dataset.viewerMounted) {
   }
   function frame() {
     if(!renderer||contextLost||!world)return;
-    const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;
+    const w=book.clientWidth,h=book.clientHeight;if(!w||!h)return;
     // Reframe gradually during the cover turn, identically in either direction.
     // An off-axis view keeps the camera facing the hinge even with the cover closed.
     const aspect=w/h, open=THREE.MathUtils.smoothstep(progress,0,.8);
-    const closedHalf=Math.max(1.2,1.58/aspect)*1.12;
-    const openHalf=Math.max(2.24,1.62/aspect);
+    const closedHalf=Math.max(1.344,1.50/aspect);
+    const trim=(1-open)*Math.max(0,h-h/closedHalf-152);
+    stage.style.setProperty('--cover-trim',Math.round(trim)+'px');
+    const openHalf=Math.max(2.24,1.53/aspect);
     const half=THREE.MathUtils.lerp(closedHalf,openHalf,open);
     // Leave room for the free edge as it swings towards the camera on narrow screens.
     const distance=Math.max(12,2/(1-1.46/(openHalf*aspect)));
@@ -86,7 +88,7 @@ if (root && !root.dataset.viewerMounted) {
     camera.setViewOffset(w,h,0,(1-open)*h/(2*half),w,h);
   }
   function resize(){
-    if(renderer&&!contextLost){const w=stage.clientWidth,h=stage.clientHeight;if(w&&h){renderer.setSize(w,h,false);frame();dirty=true;}}
+    if(renderer&&!contextLost){const w=book.clientWidth,h=book.clientHeight;if(w&&h){renderer.setSize(w,h,false);frame();dirty=true;}}
   }
   function apply(p){
     progress=clamp(p,0,max);
@@ -125,7 +127,7 @@ if (root && !root.dataset.viewerMounted) {
   book.addEventListener('pointerdown',e=>{
     if(drag||!e.isPrimary||e.button!==0||e.target.closest('[data-ical-open-modal]'))return;
     tween=null;target=Math.round(progress);
-    drag={id:e.pointerId,x:e.clientX,y:e.clientY,start:progress,page:target,height:Math.max(100,stage.clientHeight*.65),moved:false,lastY:e.clientY,lastT:performance.now(),v:0};
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,start:progress,page:target,height:Math.max(100,Math.min(innerHeight,stage.clientHeight)*.65),moved:false,lastY:e.clientY,lastT:performance.now(),v:0};
     try{book.setPointerCapture(e.pointerId);}catch{}
     book.classList.add('is-dragging');e.preventDefault();
   });
@@ -153,7 +155,8 @@ if (root && !root.dataset.viewerMounted) {
   book.addEventListener('pointercancel',e=>release(e,true));
   book.addEventListener('lostpointercapture',e=>release(e,true));
   book.addEventListener('wheel',e=>{
-    if(Math.abs(e.deltaY)<18||e.ctrlKey)return;
+    // A large spread may extend below the fold. Leave the wheel to page scrolling.
+    if(document.documentElement.scrollHeight>innerHeight+1||Math.abs(e.deltaY)<18||e.ctrlKey)return;
     e.preventDefault();const now=performance.now();if(now-wheelAt<650)return;
     wheelAt=now;step(Math.sign(e.deltaY));
   },{passive:false});
@@ -180,11 +183,11 @@ if (root && !root.dataset.viewerMounted) {
     if(Math.abs(nx-tiltX)+Math.abs(ny-tiltY)>.00001){tiltX=nx;tiltY=ny;world.rotation.set(tiltX,tiltY,0);dirty=true;}
     if(dirty){renderer.render(scene,camera);dirty=false;}
   }
-  const ro=new ResizeObserver(resize);ro.observe(stage);
+  const ro=new ResizeObserver(resize);ro.observe(book);
   function dispose(){cancelAnimationFrame(raf);ro.disconnect();renderer?.dispose();}
   window.addEventListener('pagehide',()=>{ if(!root.isConnected)dispose(); },{once:true});
   staticPage(0);sync(0);enter.classList.add('is-visible');
-  window.__icalendario={getProgress:()=>progress,getMode:()=>mode,getScale:()=>1,goTo,enter:()=>goTo(1),pages,inspect(){
+  window.__icalendario={getProgress:()=>progress,getMode:()=>mode,getScale:()=>book.clientHeight/Math.max(1,innerHeight-parseFloat(getComputedStyle(root).getPropertyValue('--ical-chrome'))),goTo,enter:()=>goTo(1),pages,inspect(){
     if(!world)return {ready:false,progress};
     world.updateMatrixWorld(true);
     const ray=new THREE.Raycaster(),hit=y=>{ray.set(new THREE.Vector3(0,y,8),new THREE.Vector3(0,0,-1));return ray.intersectObject(world,true)[0]?.object.name??null;};

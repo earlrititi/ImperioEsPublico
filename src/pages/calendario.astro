@@ -103,7 +103,7 @@ import { withBase } from "../utils/basePath";
       --cal-ink: #f3e9d7;
       --cal-muted: rgba(243, 233, 215, .62);
       --cal-ease-out: cubic-bezier(.23, 1, .32, 1);
-      --ical-chrome: 256px;
+      --ical-chrome: 304px;
       font-family: Georgia, "Times New Roman", serif;
       color: var(--cal-ink);
       min-height: 100vh;
@@ -204,10 +204,32 @@ import { withBase } from "../utils/basePath";
       position: absolute;
       inset: 0;
       outline: none;
-      touch-action: none;
+      touch-action: pinch-zoom;
       cursor: grab;
       user-select: none;
       -webkit-user-select: none;
+    }
+    /* Double the original display area in each direction, up to the available
+       width. Keep the WebGL canvas at a stable size throughout the cover turn. */
+    @media (min-width: 700px), (max-height: 580px) {
+      .ical-calendario {
+        height: auto;
+        min-height: 100dvh;
+        --spread-height: min(max(560px, 2 * (100svh - var(--ical-chrome))), 150vw - 48px);
+      }
+      .ical-stage {
+        flex: none;
+        height: calc(var(--spread-height) - var(--cover-trim, 0px));
+      }
+      .ical-book {
+        top: 50%;
+        height: var(--spread-height);
+        transform: translateY(-50%);
+        touch-action: pan-y pinch-zoom;
+      }
+    }
+    @media (max-width: 699px) {
+      .ical-calendario { padding-inline: 5px; }
     }
     .ical-book.is-dragging { cursor: grabbing; }
     .ical-book:focus-visible { outline: 1px solid var(--cal-gold); outline-offset: -2px; }
@@ -218,12 +240,12 @@ import { withBase } from "../utils/basePath";
       position: absolute;
       left: 50%; top: 50%;
       transform: translate(-50%,-50%);
-      width: min(88cqw, 118cqh);
+      width: min(94cqw, 106cqh);
       display: flex;
       flex-direction: column;
       filter: drop-shadow(0 10px 24px rgba(0,0,0,.4));
     }
-    .ical-fallback.is-open { width: min(88cqw, 63cqh); }
+    .ical-fallback.is-open { width: min(93cqw, 63cqh); }
     .ical-fallback img { display: block; width: 100%; height: auto; }
     .ical-fallback.is-final { aspect-ratio: 297 / 420; background: #35180c; }
     .ical-final-reserve {
@@ -295,6 +317,7 @@ import { withBase } from "../utils/basePath";
       transition: opacity 600ms var(--cal-ease-out), transform 600ms var(--cal-ease-out), background 180ms var(--cal-ease-out), color 180ms var(--cal-ease-out);
     }
 
+    .ical-enter { white-space: nowrap; }
     .ical-enter.is-visible { opacity: 1; pointer-events: auto; transform: translateX(-50%) translateY(0); }
     .ical-enter:hover { background: var(--cal-gold); color: #1d1209; }
     .ical-enter:active { transform: translateX(-50%) scale(.95); transition-duration: 160ms; }
@@ -308,8 +331,8 @@ import { withBase } from "../utils/basePath";
       display: none;
       align-items: center;
       justify-content: center;
-      width: calc(50% - 320px);
-      min-width: 76px;
+      width: clamp(58px, 6vw, 100px);
+      pointer-events: none;
       padding: 0;
       border: 0;
       background: transparent;
@@ -320,7 +343,7 @@ import { withBase } from "../utils/basePath";
       -webkit-tap-highlight-color: transparent;
     }
 
-    .ical[data-state="entered"] .ical-arrow { opacity: 1; }
+    .ical[data-state="entered"] .ical-arrow { opacity: 1; pointer-events: auto; }
     .ical[data-state="entered"] .ical-arrow.is-disabled { opacity: .2; pointer-events: none; }
     .ical-prev { left: 0; }
     .ical-next { right: 0; }

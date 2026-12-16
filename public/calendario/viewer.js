@@ -41,7 +41,7 @@ if (root && !root.dataset.viewerMounted) {
     const b=document.createElement('button');
     b.type='button'; b.className='ical-thumb'; b.style.setProperty('--i',i);
     b.setAttribute('aria-label','Ir a '+p.label);
-    if(p.front){ const img=document.createElement('img');img.src=asset('preview/'+(p.upper||p.front)+'.jpg');img.alt='';img.draggable=false;b.append(img); }
+    if(p.front){ const img=document.createElement('img');img.src=asset('preview/'+(p.upper||p.front)+'-thumb.webp');img.alt='';img.draggable=false;b.append(img); }
     else { const mark=document.createElement('span');mark.className='ical-thumb-reserve';mark.textContent='IE';b.append(mark); }
     const label=document.createElement('span');label.className='ical-thumb-label';label.textContent=p.label;b.append(label);
     b.addEventListener('click',()=>goTo(i));thumbs.append(b);return b;
@@ -188,7 +188,7 @@ if (root && !root.dataset.viewerMounted) {
     renderer.domElement.setAttribute('aria-hidden','true');mount.append(renderer.domElement);
     renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();contextLost=true;ready=false;root.dataset.model='fallback';fallback.hidden=false;mount.hidden=true;});
     scene.add(new THREE.AmbientLight(0xffffff,1.4));const light=new THREE.DirectionalLight(0xffffff,1.6);light.position.set(-2,3,6);scene.add(light);
-    const gltf=await new GLTFLoader().loadAsync(asset('calendario-2027-web-v04.glb'));
+    const gltf=await new GLTFLoader().loadAsync(asset('calendario-2027-web-v04.glb?v=20261216'));
     if(contextLost||!root.isConnected)throw Error('Visor no disponible');
     world=gltf.scene;world.scale.setScalar(2/.210);scene.add(world);
     hinges=nodes.map(n=>world.getObjectByName(n));clips=names.map(n=>THREE.AnimationClip.findByName(gltf.animations,n));

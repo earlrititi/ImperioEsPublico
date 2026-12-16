@@ -18,6 +18,15 @@ if (root && !root.dataset.viewerMounted) {
   const count = document.getElementById('ical-count');
   const live = document.getElementById('ical-live');
   const hint = document.getElementById('ical-hint');
+  const zoomButton = document.getElementById('ical-zoom');
+  zoomButton?.addEventListener('click',()=>{
+    const active=root.dataset.zoom!=='true';
+    root.dataset.zoom=String(active);
+    zoomButton.setAttribute('aria-pressed',String(active));
+    zoomButton.setAttribute('aria-label',active?'Restaurar tamaño del calendario':'Ampliar calendario');
+    zoomButton.querySelector('span').textContent=active?'Reducir':'Zoom';
+    requestAnimationFrame(resize);
+  });
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const fine = matchMedia('(hover: hover) and (pointer: fine)');
   const asset = name => new URL('./' + name, import.meta.url).href;

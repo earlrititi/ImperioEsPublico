@@ -12,12 +12,16 @@ import { withBase } from "../utils/basePath";
   <main class="ical" id="ical" data-state="landing" data-home-mark-surface="black">
     <div class="ical-calendario">
       <p class="ical-kicker">Imperio E · Calendario</p>
-      <h1 class="ical-title">El año, página a página</h1>
-      <p class="ical-lede">Haz clic en el calendario, arrastra hacia arriba o usa las flechas para pasar las hojas.</p>
+      <h1 class="ical-title">Calendario 2027</h1>
+      <p class="ical-kicker" style="margin-top: 8px; letter-spacing: .12em; text-transform: none; font-size: 13px;"><strong>Disponible para reserva</strong></p>
+      <p class="ical-lede">Un año para descubrir nuestro legado histórico, mes a mes, a través del arte y las efemérides de la historia de España.</p>
 
       <div class="ical-actions">
         <button class="ical-reserve-cta" id="ical-reserve-cta" type="button">
-          Reservar
+          Reservar · 19,90 €
+        </button>
+        <button class="ical-reserve-cta ical-zoom" id="ical-zoom" type="button" aria-pressed="false" aria-label="Ampliar calendario">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6M7 10h6M10 7v6"/></svg><span>Zoom</span>
         </button>
       </div>
 
@@ -66,7 +70,7 @@ import { withBase } from "../utils/basePath";
         </button>
         <p class="ical-modal-kicker">Imperio E · Calendario 2027</p>
         <h2 class="ical-modal-title" id="ical-modal-title">Reserva tu calendario</h2>
-        <p class="ical-modal-copy">Introduce tu correo electrónico para guardar tu reserva y avisarte en cuanto esté disponible.</p>
+        <p class="ical-modal-copy">Precio: 19,90 €. Introduce tu correo electrónico para guardar tu reserva sin pago anticipado y avisarte en cuanto esté disponible.</p>
 
         <form class="ical-modal-form" id="ical-reserve-form" novalidate>
           <label class="ical-modal-label" for="ical-reserve-email">Correo electrónico</label>
@@ -180,6 +184,12 @@ import { withBase } from "../utils/basePath";
       box-shadow: 0 6px 20px rgba(0, 0, 0, .35);
     }
 
+    .ical-actions { gap: 10px; }
+    .ical-zoom { gap: 7px; padding-inline: 16px; }
+    .ical-zoom[aria-pressed="true"] { background: var(--cal-gold); color: #1d1209; }
+    .ical[data-zoom="true"] .ical-calendario { height: auto; min-height: 100dvh; }
+    .ical[data-zoom="true"] .ical-stage { flex: none; height: max(100dvh, 145vw); max-height: 2200px; }
+    .ical[data-zoom="true"] .ical-book { top: 0; height: 100%; transform: none; touch-action: pan-y pinch-zoom; }
     .ical-reserve-cta:hover {
       background: var(--cal-gold);
       color: #1d1209;
@@ -715,6 +725,7 @@ import { withBase } from "../utils/basePath";
     }
 
     reserveCta.addEventListener("click", openModal);
+    if (new URLSearchParams(window.location.search).get("reservar") === "1") openModal();
     document.querySelectorAll("[data-ical-open-modal]").forEach(function (el) {
       el.addEventListener("click", openModal);
     });
@@ -755,7 +766,7 @@ import { withBase } from "../utils/basePath";
         }
         setStatus(
           data.existing
-            ? "Tu correo ya estaba registrado. Te avisaremos en cuanto se abran las reservas."
+            ? "Tu correo ya estaba registrado. Te avisaremos en cuanto esté disponible."
             : "¡Reserva registrada! Te avisaremos en tu correo en cuanto esté disponible.",
           "success"
         );

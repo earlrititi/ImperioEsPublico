@@ -25,6 +25,14 @@ export const GET: APIRoute = async (context) => {
     const view = ["orders", "waitlist"].includes(context.url.searchParams.get("view") ?? "")
       ? context.url.searchParams.get("view")! : "reservations";
     const db = await database();
+    const calendarPage = Math.max(0, Math.min(100000, Math.floor(Number(context.url.searchParams.get("calendarPage")) || 0)));
+    const calendarQuery = db.from("marketing_leads")
+      .select("id,email,created_at", { count: "exact", head: view !== "orders" })
+      .eq("source", "calendario");
+    const calendar = view === "orders"
+      ? await calendarQuery.order("created_at", { ascending: false }).order("id", { ascending: false })
+        .range(calendarPage * 20, calendarPage * 20 + 19)
+      : await calendarQuery;
     const inventory = await db
       .from("product_variants")
       .select(
@@ -87,6 +95,11 @@ export const GET: APIRoute = async (context) => {
       page,
       view,
       stats,
+      calendarReservations: calendar.error ? null : {
+        rows: calendar.data ?? [],
+        count: calendar.count ?? 0,
+        page: calendarPage,
+      },
       campaign: await readCampaign(),
       waiting: waiting.count,
       expired: expired.count,

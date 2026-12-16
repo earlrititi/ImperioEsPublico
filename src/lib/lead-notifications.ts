@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { SITE } from "../config/site";
-import { ADMIN_NOTIFICATION_EMAIL, leadNotification } from "./admin-notifications";
+import { leadNotification, leadNotificationRecipient } from "./admin-notifications";
 import { claimStripeEvent, completeStripeEvent, failStripeEvent } from "./stripe-events";
 import { optionalEnv, database } from "./reservations";
 
@@ -23,8 +23,7 @@ export async function notifyLead(params: {
   if (!await claimStripeEvent({ eventId: id, eventType: `internal.${params.kind}_notification` })) return;
   try {
     const { resend } = await import("./resend");
-    const recipient = optionalEnv("COMMERCE_EMAIL_MODE") === "test"
-      ? optionalEnv("COMMERCE_TEST_EMAIL") : ADMIN_NOTIFICATION_EMAIL;
+    const recipient = leadNotificationRecipient(params.kind, optionalEnv("COMMERCE_EMAIL_MODE"), optionalEnv("COMMERCE_TEST_EMAIL"));
     if (!recipient) throw new Error("EMAIL_TEST_RECIPIENT_REQUIRED");
     const result = await resend.emails.send({
       from: `Imperio Español <${SITE.contactEmail}>`,

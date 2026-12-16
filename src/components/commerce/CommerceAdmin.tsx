@@ -21,6 +21,7 @@ export function OwnerShipmentDeclaration({ order }: { order: {
 export default function CommerceAdmin() {
   const [view, setView] = useState("reservations"),
     [page, setPage] = useState(0),
+    [calendarPage, setCalendarPage] = useState(0),
     [data, setData] = useState<any>(null),
     [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false),
@@ -30,7 +31,7 @@ export default function CommerceAdmin() {
   async function refresh() {
     setRefreshing(true);
     try {
-      const d = await api(`/api/commerce-admin?view=${view}&page=${page}`);
+      const d = await api(`/api/commerce-admin?view=${view}&page=${page}&calendarPage=${calendarPage}`);
       setData(d);
       setUpdatedAt(new Date());
       setLoadError("");
@@ -45,7 +46,7 @@ export default function CommerceAdmin() {
     setData(null);
     setMessage("");
     const load = () =>
-      api(`/api/commerce-admin?view=${view}&page=${page}`)
+      api(`/api/commerce-admin?view=${view}&page=${page}&calendarPage=${calendarPage}`)
         .then((d) => {
           if (active) {
             setData(d);
@@ -67,7 +68,7 @@ export default function CommerceAdmin() {
       clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [view, page]);
+  }, [view, page, calendarPage]);
   async function action(
     action: string,
     id?: string,
@@ -124,6 +125,7 @@ export default function CommerceAdmin() {
           <div><span>Unidades reservadas</span><strong>{inventory.reduce((total, v) => total + v.reserved_stock, 0)}</strong></div>
           <div><span>Unidades vendidas</span><strong>{inventory.reduce((total, v) => total + v.sold_stock, 0)}</strong></div>
           <div><span>Reservas activas</span><strong>{stats?.reservations ?? 0}</strong></div>
+          <div><span>Reservas de Calendario 2027</span><strong>{data.calendarReservations?.count ?? "—"}</strong></div>
         </div>
         <section class="commerce-size-overview" aria-label="Stock por talla">
           {inventory.map((v: any) => <article class="commerce-size-stock" key={v.id}>
@@ -152,6 +154,7 @@ export default function CommerceAdmin() {
           onClick={() => {
             setView("orders");
             setPage(0);
+            setCalendarPage(0);
           }}
         >
           Pedidos
@@ -236,9 +239,13 @@ export default function CommerceAdmin() {
         </table>
       </div>
       </details>
+      {view === "orders" && data && <CalendarReservations
+        reservations={data.calendarReservations}
+        onPage={setCalendarPage}
+      />}
       <div class="commerce-table-wrap commerce-reservations-table" role="region" aria-label="Listado de reservas y pedidos" tabIndex={0}>
         <table>
-          <caption>{view === "orders" ? "Pedidos" : view === "waitlist" ? "Lista de espera" : "Reservas"}</caption>
+          <caption>{view === "orders" ? "Pedidos de camisetas" : view === "waitlist" ? "Lista de espera" : "Reservas"}</caption>
           <thead>
             <tr>
               <th>Reserva / nombre</th>
@@ -374,6 +381,35 @@ export default function CommerceAdmin() {
       </div>
     </section>
   );
+}
+export function CalendarReservations({ reservations, onPage }: {
+  reservations: { rows: { id: string; email: string; created_at: string }[]; count: number; page: number } | null;
+  onPage: (page: number) => void;
+}) {
+  return <section aria-label="Reservas de Calendario 2027">
+    <h3>Reservas de Calendario 2027 {reservations && <small>({reservations.count})</small>}</h3>
+    <p>Solicitudes de reserva por correo. No se ha cobrado ningún importe; no se incluyen en los pedidos pagados ni en el stock de camisetas.</p>
+    {reservations ? <>
+      <div class="commerce-table-wrap" role="region" aria-label="Listado de reservas de calendario" tabIndex={0}>
+        <table>
+          <caption>Calendario 2027 · Pendiente de pago</caption>
+          <thead><tr><th>Producto</th><th>Correo electrónico</th><th>Fecha de reserva</th><th>Estado</th></tr></thead>
+          <tbody>{reservations.rows.map(row => <tr key={row.id}>
+            <th scope="row">Calendario 2027</th>
+            <td>{row.email}</td>
+            <td><time dateTime={row.created_at}>{new Date(row.created_at).toLocaleString("es-ES", { timeZone: "Europe/Madrid" })}</time></td>
+            <td>Pendiente de pago</td>
+          </tr>)}</tbody>
+        </table>
+      </div>
+      {!reservations.rows.length && <p>No hay reservas de calendario en esta página.</p>}
+      <div class="commerce-admin-nav">
+        <button class="btn btn-ghost" disabled={reservations.page === 0} onClick={() => onPage(reservations.page - 1)}>Anterior</button>
+        <span>Página {reservations.page + 1} de {Math.max(1, Math.ceil(reservations.count / 20))} · {reservations.count} reservas</span>
+        <button class="btn btn-ghost" disabled={(reservations.page + 1) * 20 >= reservations.count} onClick={() => onPage(reservations.page + 1)}>Siguiente</button>
+      </div>
+    </> : <p role="alert">No se han podido consultar las reservas del calendario. Pulsa Actualizar para reintentar.</p>}
+  </section>;
 }
 function CampaignSettings({ campaign, busy, disabled, onSave, onActivate }: {
   campaign: any; busy: boolean; disabled: boolean; onSave: (config: Record<string, unknown>) => void; onActivate: () => void;

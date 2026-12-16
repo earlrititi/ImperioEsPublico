@@ -1,6 +1,12 @@
 import { formatMoney, PROVINCES } from "../config/commerce";
 
 export const ADMIN_NOTIFICATION_EMAIL = "earlrititi@gmail.com";
+export const CALENDAR_NOTIFICATION_EMAILS = [ADMIN_NOTIFICATION_EMAIL, "imperio_e@hotmail.com"];
+
+export function leadNotificationRecipient(kind: string, mode: string, testEmail: string): string | string[] {
+  if (mode === "test") return testEmail;
+  return kind === "calendario" ? [...CALENDAR_NOTIFICATION_EMAILS] : ADMIN_NOTIFICATION_EMAIL;
+}
 
 export function paidOrderNotification(order: {
   number: string; customer_name: string; customer_email: string; customer_phone?: string | null;
@@ -39,7 +45,7 @@ export function leadNotification(params: {
     : params.kind === "manifesto" ? "Solicitud del manifiesto"
     : params.kind === "subscription_interest" ? "Checkout de suscripción pendiente de pago"
     : params.kind === "cookie_banner" ? "Nuevo lead desde banner de inicio"
-    : params.kind === "calendario" ? "Nueva reserva de calendario (correo)"
+    : params.kind === "calendario" ? "Nueva reserva de Calendario 2027"
     : "Registro gratuito PIQUERO confirmado (no es una suscripción de pago)";
   return {
     subject: `${label}: Imperio Español`,
@@ -48,7 +54,7 @@ export function leadNotification(params: {
       params.kind === "subscription_interest" ? "El pago todavía no está confirmado." : null,
       params.kind === "registration" ? "Correo confirmado en Supabase. No se ha cobrado una suscripción. La confirmacion no implica consentimiento comercial." : null,
       params.kind === "cookie_banner" ? "Lead capturado al aceptar el banner de inicio (consentimientos aceptados)." : null,
-      params.kind === "calendario" ? "Lead capturado desde la página /calendario al pulsar Reservar." : null,
+      params.kind === "calendario" ? "Reserva registrada desde /calendario. Pendiente de pago; no se ha realizado ningún cobro. Consultar Administración → Pedidos (reservas de calendario)." : null,
     ].filter(Boolean).join("\n"),
   };
 }

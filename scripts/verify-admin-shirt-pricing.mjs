@@ -40,6 +40,11 @@ globalThis.fetch = async (input, init) => {
   if (url.pathname === "/rest/v1/rpc/commerce_summary" && request.method === "POST") return json({ paidOrders: 1 });
   assert.ok(["GET", "HEAD"].includes(request.method), `Unexpected mutation ${request.method} ${url.pathname}`);
   if (url.pathname === "/rest/v1/product_variants") return json([]);
+  if (url.pathname === "/rest/v1/marketing_leads") {
+    assert.equal(request.method, "HEAD");
+    assert.equal(url.searchParams.get("source"), "eq.calendario");
+    return new Response(null, { headers: { "Content-Range": "*/0" } });
+  }
   if (url.pathname === "/rest/v1/reservations") return json(request.method === "HEAD" ? [] : reservationRows);
   if (url.pathname === "/rest/v1/commerce_campaign") return json({ id: "shirt-first-edition" });
   if (url.pathname === "/rest/v1/commerce_orders") {

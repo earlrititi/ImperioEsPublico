@@ -115,23 +115,14 @@
   <div class="header">
     <p class="eyebrow">Imperio E · Calendario</p>
     <h1 class="title">El año, página a página</h1>
-    <p class="subtitle">Prototipo — arrastra verticalmente, usa las flechas o el teclado (↑ ↓ / ← →)</p>
+    <p class="subtitle">Abre el calendario</p>
   </div>
-
-  <button class="nav-arrow prev" id="btn-prev" aria-label="Anterior">
-    <svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M15 4L7 12L15 20" stroke="currentColor" stroke-width="1.5"/></svg>
-  </button>
-  <button class="nav-arrow next" id="btn-next" aria-label="Siguiente">
-    <svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M9 4L17 12L9 20" stroke="currentColor" stroke-width="1.5"/></svg>
-  </button>
 
   <div id="scene-container"></div>
 
   <div class="footer">
-    <div class="thumbs" id="thumbs"></div>
-    <div class="page-label" id="page-label">Portada <small>01 / 05</small></div>
+    <div class="page-label" id="page-label">Portada <small>01 / 03</small></div>
   </div>
-  <div class="hint">Rotado 90° respecto al libro original — el lomo (arandillas) es ahora la línea horizontal central</div>
   <div class="reduced-note" id="reduced-note"></div>
 </div>
 
@@ -166,8 +157,6 @@ if (REDUCED_MOTION) {
 const PAGES = [
   { key:'portada',       label:'Portada',       cover:true,  img:'img/portada-2027.png' },
   { key:'enero',         label:'Enero',         cover:false, sup:'img/enero-lamina.png',   inf:'img/enero-calendario.png' },
-  { key:'febrero',       label:'Febrero',       cover:false, sup:'img/febrero-lamina.png', inf:'img/febrero-calendario.png' },
-  { key:'marzo',         label:'Marzo',         cover:false, sup:'img/marzo-2027.png',     inf:'img/marzo-2027.png' },
   { key:'contraportada', label:'Contraportada', cover:true,  img:'img/portada-2027.png', dim:true },
 ];
 const N = PAGES.length;
@@ -347,7 +336,7 @@ function applyProgress(progress){
           coverPivot.rotation.x = -eased * Math.PI; // girando hacia atrás
         }
         coverPivot.position.y = 0;
-        coverPivot.scale.set(1, 1, 1);
+        // GSAP gestiona el scale al abrir (zoom); applyProgress no lo toca
       }
       // Z-order: delante cuando cerrado, se va detrás al pasar el ecuador
       g.position.z = eased < 0.5 ? 0.05 : -0.5;
@@ -392,66 +381,38 @@ function applyProgress(progress){
   updateUI();
 }
 
-/* ---------------- UI (labels + thumbs) ---------------- */
-const thumbsEl = document.getElementById('thumbs');
+/* ---------------- UI (labels) ---------------- */
 const labelEl = document.getElementById('page-label');
-const btnPrev = document.getElementById('btn-prev');
-const btnNext = document.getElementById('btn-next');
-
-PAGES.forEach((p, i) => {
-  const d = document.createElement('div');
-  d.className = 'thumb';
-  const bg = p.cover ? p.img : p.sup;
-  d.style.backgroundImage = `url(${bg})`;
-  d.dataset.index = i;
-  d.addEventListener('click', () => goTo(i));
-  thumbsEl.appendChild(d);
-});
-const thumbEls = [...thumbsEl.children];
 
 function updateUI(){
   const idx = Math.round(state.progress);
   labelEl.innerHTML = `${PAGES[idx].label} <small>${String(idx+1).padStart(2,'0')} / ${N}</small>`;
-  thumbEls.forEach((el, i) => el.classList.toggle('active', i === idx));
-  btnPrev.disabled = state.progress <= 0.001 && state.target <= 0.001;
-  btnNext.disabled = state.progress >= MAX_PROGRESS - 0.001 && state.target >= MAX_PROGRESS - 0.001;
 }
 applyProgress(0);
 
-/* ---------------- NAV: flechas / teclado / menu ----------------
-   Corrección aplicada desde el primer paso: el primer flip completo
-   dura lo normal, pero una tecla repetida interrumpe el tween anterior
-   en vez de encolar duraciones completas una tras otra.
+/* ---------------- NAV: solo portada -> enero ----------------
+   El gesto/clic abre el calendario (portada -> enero).
 ------------------------------------------------------------------ */
 let navTween = null;
 function goTo(index, opts={}){
   index = Math.max(0, Math.min(MAX_PROGRESS, index));
   state.target = index;
   if (navTween) navTween.kill();
-  const dur = REDUCED_MOTION ? 0.25 : (opts.fast ? 0.5 : 0.9);
+  const dur = REDUCED_MOTION ? 0.25 : 0.8;
   navTween = gsap.to(state, {
     progress: index,
     duration: dur,
-    ease: REDUCED_MOTION ? 'none' : 'power3.inOut',
+    ease: REDUCED_MOTION ? 'none' : 'power2.inOut',
     onUpdate: () => applyProgress(state.progress),
   });
 }
-btnPrev.addEventListener('click', () => goTo(Math.round(state.progress) - 1));
-btnNext.addEventListener('click', () => goTo(Math.round(state.progress) + 1));
 
 let lastKeyTime = 0;
 window.addEventListener('keydown', (e) => {
-  if (!['ArrowRight','ArrowDown','ArrowLeft','ArrowUp'].includes(e.key)) return;
+  if (!['ArrowRight','ArrowDown'].includes(e.key)) return;
   e.preventDefault();
   dismissEnter();
-  const now = performance.now();
-  const fast = now - lastKeyTime < 700; // repeticion rapida -> transicion corta
-  lastKeyTime = now;
-  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
-    goTo(Math.round(state.target) + 1, { fast });
-  } else {
-    goTo(Math.round(state.target) - 1, { fast });
-  }
+  goTo(1);
 });
 
 /* ---------------- DRAG (vertical, con inercia y snap) ---------------- */
@@ -562,14 +523,24 @@ const overlay = document.getElementById('enter-overlay');
 function dismissEnter(){
   if (overlay.classList.contains('hidden')) return;
   overlay.classList.add('hidden');
+  const coverPivot = pageGroups[0].userData.coverPivot;
   // El patrón de la referencia: enterBook anima todo vía GSAP timeline
   // controlando el progreso continuo; applyProgress rota cada hoja.
-  gsap.to(state, {
-    progress: 1,
+  // Zoom de la portada: scale 1 -> 1.1 mientras se abre
+  const openProxy = { p: 0, s: 1 };
+  gsap.to(openProxy, {
+    p: 1,
+    s: 1.1,
     duration: 0.8,
     ease: 'power2.inOut',
-    onUpdate: () => applyProgress(state.progress),
+    onUpdate: () => {
+      state.progress = openProxy.p;
+      coverPivot.scale.set(openProxy.s, openProxy.s, openProxy.s);
+      applyProgress(state.progress);
+    },
     onComplete: () => {
+      state.progress = 1;
+      coverPivot.scale.set(1.1, 1.1, 1.1);
       // Después de abrir, enero queda delante y la portada detrás
       pageGroups[1].position.z = 0;
       pageGroups[0].position.z = -0.5;

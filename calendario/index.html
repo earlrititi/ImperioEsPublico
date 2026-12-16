@@ -337,32 +337,37 @@ function applyProgress(progress){
         coverPivot.position.y = PAGE_H / 2;
         coverPivot.scale.set(1, 1, 1);
       }
+      g.position.z = 0.05; // delante de enero
       g.visible = progress < 1 || eased < 0.999;
       return;
     }
 
-    // Enero (i=1): visible SIEMPRE, plano, debajo de la portada.
-    // Cuando la portada gira, enero se revela completo: lámina arriba, calendario abajo.
+    // Enero (i=1): SIEMPRE visible, plano, en la misma posición que la portada cuando cerrada.
+    // Dos objetos distintos: lámina arriba (y=+1) y calendario abajo (y=-1), pliegue en y=0.
     if (i === 1) {
       g.rotation.x = 0;
       g.visible = true;
-      g.position.z = -0.015; // justo detrás de la portada
+      g.position.z = 0; // misma posición que la portada, pero detrás
+      g.position.y = 0; // centrado en el viewport
       return;
     }
 
-    // Resto de hojas: ocultas hasta que sea su turno
+    // Resto de meses: ocultos hasta que sea su turno
     if (i === pageIndex && i < MAX_PROGRESS && i !== 1) {
       g.rotation.x = 0;
       g.visible = true;
       g.position.z = -(i * 0.015) + 0.05;
+      g.position.y = 0;
     } else if (i === pageIndex + 1 && pageIndex < MAX_PROGRESS) {
       g.rotation.x = (eased - 1) * Math.PI;
       g.visible = eased > 0.001;
       g.position.z = -(pageIndex * 0.015) + 0.1;
+      g.position.y = 0;
     } else {
       g.rotation.x = -Math.PI;
       g.visible = false;
       g.position.z = -i * 0.015;
+      g.position.y = 0;
     }
   });
 

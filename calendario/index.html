@@ -254,7 +254,7 @@ PAGES.forEach((p, i) => {
     coverPivot.add(infMesh);
 
     // Posicionar el pivot de modo que la portada quede centrada en el viewport
-    coverPivot.position.y = PAGE_H / 2;
+    coverPivot.position.y = 0;
 
     group.userData.isCover = true;
     group.userData.coverPivot = coverPivot;
@@ -345,7 +345,7 @@ function applyProgress(progress){
       if (coverPivot && !state.coverOpening && progress < 0.02) {
         // Respiración solo cuando está del todo cerrada y sin animación de apertura
         coverPivot.rotation.x = -state.coverHover;
-        coverPivot.position.y = PAGE_H / 2; // centrada en el viewport
+        coverPivot.position.y = 0; // centrada en el viewport
         coverPivot.position.z = 0.05; // delante de enero cuando cerrada
         coverPivot.scale.set(1, 1, 1);
       }
@@ -570,28 +570,24 @@ function dismissEnter(){
 
   state.coverOpening = true;
 
-  // Al abrir: la portada baja hacia la posición del calendario (abajo)
-  // y su mitad superior se abre como un papel hacia arriba (rotación X alrededor del pliegue)
-  // para ocupar la posición de la lámina de enero.
+  // Al abrir: la mitad superior (sup) se abre como un papel hacia arriba
+  // rotando alrededor del pliegue en y=0, y la portada pasa detrás de enero
+  // para revelarlo gradualmente.
   if (REDUCED_MOTION) {
-    coverPivot.position.y = 0;
-    coverPivot.position.z = -0.1; // portada pasa detrás de enero
     coverSupPivot.rotation.x = -Math.PI;
-    coverPivot.scale.set(1, 1, 1);
+    coverPivot.position.z = -0.1;
     state.coverOpening = false;
     state.progress = 1;
   } else {
-    const openProxy = { y: PAGE_H / 2, r: 0, z: 0.05 };
+    const openProxy = { r: 0, z: 0.05 };
     gsap.to(openProxy, {
-      y: 0,           // portada baja hacia la posición del calendario (abajo)
       r: -Math.PI,    // mitad superior se abre como papel hacia arriba
       z: -0.1,        // portada pasa detrás de enero para revelarlo
       duration: 0.8,
       ease: 'power2.inOut',
       onUpdate: () => {
-        coverPivot.position.y = openProxy.y;
-        coverPivot.position.z = openProxy.z;
         coverSupPivot.rotation.x = openProxy.r;
+        coverPivot.position.z = openProxy.z;
       },
       onComplete: () => {
         state.coverOpening = false;

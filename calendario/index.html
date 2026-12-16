@@ -353,14 +353,15 @@ function applyProgress(progress){
       return;
     }
 
-    // Enero (i=1): plano, en la misma posición que la portada cuando cerrada.
+    // Enero (i=1): plano, en la misma posición XY que la portada cuando cerrada.
     // Visible cuando la portada empieza a abrirse (coverOpening) o ya está abierta.
     // Dos objetos distintos: lámina arriba (y=+1) y calendario abajo (y=-1), pliegue en y=0.
     if (i === 1) {
       g.rotation.x = 0;
       g.visible = state.coverOpening || progress >= 0.02;
-      // Detrás de la portada cuando cerrada o abriendo; delante solo cuando la portada ya pasó completamente
-      g.position.z = progress >= 1 ? 0.05 : -0.05;
+      // Pila de profundidad: portada (z=0.05) delante cuando cerrado, enero (z=0) detrás.
+      // Cuando portada gira y se aleja (z=-0.5), enero queda visible sin solapamiento.
+      g.position.z = progress >= 1 ? 0 : -0.05;
       g.position.y = 0;
       return;
     }
@@ -571,18 +572,18 @@ function dismissEnter(){
   state.coverOpening = true;
 
   // Al abrir: la mitad superior (sup) se abre como un papel hacia arriba
-  // rotando alrededor del pliegue en y=0, y la portada pasa detrás de enero
-  // para revelarlo gradualmente.
+  // rotando alrededor del pliegue en y=0, y la portada se aleja en Z para
+  // no solaparse con enero durante el giro (pila: portada -> lamina -> calendario).
   if (REDUCED_MOTION) {
     coverSupPivot.rotation.x = -Math.PI;
-    coverPivot.position.z = -0.1;
+    coverPivot.position.z = -0.5; // portada se aleja, enero queda visible
     state.coverOpening = false;
     state.progress = 1;
   } else {
     const openProxy = { r: 0, z: 0.05 };
     gsap.to(openProxy, {
       r: -Math.PI,    // mitad superior se abre como papel hacia arriba
-      z: -0.1,        // portada pasa detrás de enero para revelarlo
+      z: -0.5,        // portada se aleja en Z, enero queda visible sin solapamiento
       duration: 0.8,
       ease: 'power2.inOut',
       onUpdate: () => {
@@ -593,8 +594,8 @@ function dismissEnter(){
         state.coverOpening = false;
         state.progress = 1;
         // Después de abrir, la portada queda detrás de enero
-        coverPivot.position.z = -0.05;
-        pageGroups[1].position.z = 0.05; // enero delante
+        coverPivot.position.z = -0.5;
+        pageGroups[1].position.z = 0; // enero en el plano medio
       },
     });
   }

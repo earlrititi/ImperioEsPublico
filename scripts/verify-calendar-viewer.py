@@ -2,6 +2,7 @@
 from pathlib import Path
 from playwright.sync_api import sync_playwright, TimeoutError as PlaywrightTimeout
 import os
+import json
 
 url=os.getenv("CALENDAR_TEST_URL","http://127.0.0.1:4331/calendario")
 out=Path(os.getenv("CALENDAR_TEST_OUTPUT",str(Path.home()/"Desktop/SOFTWARE/IMPERIO E/CALENDARIO/CALENDARIO WEB/MODELO GLB")))
@@ -24,16 +25,58 @@ def isolate_calendar(page):
     # The production popup and cookie-consent behavior are unchanged.
     page.add_init_script("sessionStorage.setItem('imperio:tshirt-offer-session:v2','closed')")
 
+    page.add_init_script("""
+        window.blockedBlobs = [];
+        document.addEventListener('securitypolicyviolation', event => {
+            if (event.blockedURI.startsWith('blob')) window.blockedBlobs.push(event.effectiveDirective);
+        });
+    """)
+    # Astro dev doesn't set the CSP that Vercel sends in production.
+    if url.startswith(("http://127.0.0.1:", "http://localhost:")):
+        config=json.loads((Path(__file__).resolve().parents[1]/"vercel.json").read_text(encoding="utf-8-sig"))
+        policy=next(h["value"] for group in config["headers"] if group["source"]=="/(.*)"
+                    for h in group["headers"] if h["key"]=="Content-Security-Policy")
+        def serve_with_csp(route):
+            response=route.fetch()
+            route.fulfill(response=response,headers={**response.headers,"content-security-policy":policy})
+        page.route(url,serve_with_csp)
+
 def wait_page(page,i):
     page.wait_for_function("(i)=>Math.abs(window.__icalendario.getProgress()-i)<0.0001",arg=i,timeout=10000)
     page.wait_for_timeout(120)
     state=page.evaluate("window.__icalendario.inspect()")
     assert state["ready"],state
+    assert page.evaluate("window.blockedBlobs")==[]
     assert (state["lower"],state["upper"])==expected[i],(i,state)
     assert all(abs(c["duration"]-.8)<1e-5 for c in state["clips"]),state
     assert len(state["clips"])==4,state
     assert all(sum(abs(x) for x in h["origin"])<1e-6 for h in state["hinges"]),state
     return state
+
+def check_folds(page):
+    # Hold the page edge-on. Its old upper image and the next lower page must
+    # both be exposed. Only the active hinge should be halfway through its turn.
+    rect=page.locator("#ical-book").bounding_box()
+    x=rect["x"]+rect["width"]/2
+    for direction in (1,-1):
+        for i in (range(4) if direction==1 else reversed(range(4))):
+            y=rect["y"]+rect["height"]*(.85 if direction==1 else .15)
+            page.mouse.move(x,y)
+            page.mouse.down()
+            page.mouse.move(x,y-direction*rect["height"]*.325)
+            state=page.evaluate("window.__icalendario.inspect()")
+            assert abs(state["progress"]-i-.5)<.005,state
+            assert (state["lower"],state["upper"])==(expected[i+1][0],expected[i][1]),state
+            for j,h in enumerate(state["hinges"]):
+                angle=1 if j<i else .5**.5 if j==i else 0
+                assert abs(abs(h["angle"])-angle)<.01,state
+            if direction==1:
+                page.screenshot(path=str(out/f"fold-{i}.png"))
+            # A long stroke beyond the stage must not start a second turn.
+            page.mouse.move(x,y-direction*rect["height"]*1.05)
+            page.mouse.up()
+            wait_page(page,i+1 if direction==1 else i)
+    print("All four folds OK in both directions, including overshoot.")
 
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=r"C:\Program Files\Google\Chrome\Application\chrome.exe",headless=True,args=["--enable-webgl","--use-angle=swiftshader","--enable-unsafe-swiftshader"])
@@ -70,6 +113,7 @@ with sync_playwright() as pw:
     wait_page(desktop,1)
     desktop.locator('#ical-thumbs button').nth(0).click()
     wait_page(desktop,0)
+    check_folds(desktop)
     # reservation is still available on landing, no submission.
     desktop.locator("#ical-reserve-cta").click()
     desktop.locator("#ical-modal").wait_for(state="visible")
@@ -90,6 +134,15 @@ with sync_playwright() as pw:
     mobile.locator("#ical-thumbs button").nth(2).tap()
     wait_page(mobile,2)
     mobile.screenshot(path=str(out/"astro-v04-mobile-febrero.png"))
+    mobile.emulate_media(reduced_motion="no-preference")
+    touch=mobile.context.new_cdp_session(mobile)
+    for start,end,goal in [(560,255,3),(255,560,2)]:
+        for event,y in [("touchStart",start),("touchMove",(start+end)/2),("touchMove",end),("touchEnd",None)]:
+            touch.send("Input.dispatchTouchEvent",{"type":event,"touchPoints":[] if y is None else [{"x":195,"y":y}]})
+            if y==(start+end)/2:
+                mobile.wait_for_function("() => Math.abs(__icalendario.getProgress()-2.5)<.2",timeout=3000)
+                mobile.screenshot(path=str(out/f"mobile-fold-{goal}.png"))
+        wait_page(mobile,goal)
     assert not mobile_errors,mobile_errors
     print("Mobile OK: tap, thumbnails, reduced-motion and visible February.")
     fallback=browser.new_page(viewport={"width":1000,"height":800},reduced_motion="reduce")

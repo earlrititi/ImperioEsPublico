@@ -72,13 +72,18 @@ if (root && !root.dataset.viewerMounted) {
   function frame() {
     if(!renderer||contextLost||!world)return;
     const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;
-    // Keep the entire A4 (or two A4s) in frame; the pivot stays fixed in model coordinates.
-    const upper=Math.max(0,...hinges.map(o=>-2*(1-2*o.quaternion.x**2)));
-    const cy=(upper-2)/2, aspect=w/h;
-    const landingScale=mode==='landing'?1.12:1;
-    const half=Math.max(1.20,1.58/aspect,(2+upper)*.56)*landingScale;
-    camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;
-    camera.position.set(0,cy+.18,8);camera.lookAt(0,cy,0);camera.updateProjectionMatrix();
+    // Reframe gradually during the cover turn, identically in either direction.
+    // An off-axis view keeps the camera facing the hinge even with the cover closed.
+    const aspect=w/h, open=THREE.MathUtils.smoothstep(progress,0,.8);
+    const closedHalf=Math.max(1.2,1.58/aspect)*1.12;
+    const openHalf=Math.max(2.24,1.62/aspect);
+    const half=THREE.MathUtils.lerp(closedHalf,openHalf,open);
+    // Leave room for the free edge as it swings towards the camera on narrow screens.
+    const distance=Math.max(12,2/(1-1.46/(openHalf*aspect)));
+    camera.position.z=distance;
+    camera.near=distance-3;camera.far=distance+3;
+    camera.fov=THREE.MathUtils.radToDeg(2*Math.atan(half/distance));
+    camera.setViewOffset(w,h,0,(1-open)*h/(2*half),w,h);
   }
   function resize(){
     if(renderer&&!contextLost){const w=stage.clientWidth,h=stage.clientHeight;if(w&&h){renderer.setSize(w,h,false);frame();dirty=true;}}
@@ -94,13 +99,14 @@ if (root && !root.dataset.viewerMounted) {
     thumbs.classList.add('is-shown');setTimeout(()=>thumbs.classList.add('is-settled'),600);
     dirty=true;frame();
   }
-  function goTo(i){
+  function goTo(i,instant=false){
     i=clamp(Math.round(i),0,max);
     if(mode!=='entered')markEntered();
+    if(drag){drag=null;book.classList.remove('is-dragging');}
     target=i; tween=null;
-    if(motion.matches||!ready||Math.abs(i-progress)<.0001){apply(i);sync(i,true);return;}
-    tween={from:progress,to:i,start:performance.now(),duration:Math.max(160,Math.abs(i-progress)*800)};
     if(i>0)hint.classList.add('is-dismissed');
+    if(instant||motion.matches||!ready||Math.abs(i-progress)<.0001){apply(i);sync(i,true);return;}
+    tween={from:progress,to:i,start:performance.now(),duration:Math.max(160,Math.abs(i-progress)*800)};
     sync(Math.round(progress));reserve.hidden=true;
   }
   function step(delta){goTo(target+delta);}
@@ -114,11 +120,12 @@ if (root && !root.dataset.viewerMounted) {
     else if(e.key==='Home')i=0;else if(e.key==='End')i=max;
     else if(e.key==='Enter'||e.key===' ')i=target<max?target+1:target-1;
     else return;
-    e.preventDefault();goTo(i);
+    e.preventDefault();goTo(i,true);
   });
   book.addEventListener('pointerdown',e=>{
-    if(e.button!==0||e.target.closest('[data-ical-open-modal]'))return;
-    tween=null;target=Math.round(progress);drag={id:e.pointerId,x:e.clientX,y:e.clientY,start:progress,height:Math.max(100,stage.clientHeight*.65),moved:false,lastY:e.clientY,lastT:performance.now(),v:0};
+    if(drag||!e.isPrimary||e.button!==0||e.target.closest('[data-ical-open-modal]'))return;
+    tween=null;target=Math.round(progress);
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,start:progress,page:target,height:Math.max(100,stage.clientHeight*.65),moved:false,lastY:e.clientY,lastT:performance.now(),v:0};
     try{book.setPointerCapture(e.pointerId);}catch{}
     book.classList.add('is-dragging');e.preventDefault();
   });
@@ -130,7 +137,8 @@ if (root && !root.dataset.viewerMounted) {
     if(mode==='landing')markEntered();
     const now=performance.now(),dt=now-drag.lastT;
     if(dt>0){drag.v=(drag.lastY-e.clientY)/dt/drag.height*1000;drag.lastY=e.clientY;drag.lastT=now;}
-    apply(drag.start+dy/drag.height);
+    drag.position=clamp(drag.start+dy/drag.height,drag.page-1,drag.page+1);
+    if(!motion.matches&&ready)apply(drag.position);
   });
   function release(e,cancel=false){
     if(!drag||drag.id!==e.pointerId)return;
@@ -138,10 +146,12 @@ if (root && !root.dataset.viewerMounted) {
     if(cancel){goTo(Math.round(progress));return;}
     if(!d.moved){goTo(target<max?target+1:target);return;}
     const v=performance.now()-d.lastT<100?d.v:0;
-    goTo(Math.round(progress+clamp(v*.18,-.55,.55)));
+    const destination=Math.round(d.position+clamp(v*.18,-.55,.55));
+    goTo(clamp(destination,d.page-1,d.page+1));
   }
   book.addEventListener('pointerup',e=>release(e));
   book.addEventListener('pointercancel',e=>release(e,true));
+  book.addEventListener('lostpointercapture',e=>release(e,true));
   book.addEventListener('wheel',e=>{
     if(Math.abs(e.deltaY)<18||e.ctrlKey)return;
     e.preventDefault();const now=performance.now();if(now-wheelAt<650)return;
@@ -182,17 +192,37 @@ if (root && !root.dataset.viewerMounted) {
   }};
   raf=requestAnimationFrame(render);
   try{
-    scene=new THREE.Scene();camera=new THREE.OrthographicCamera(-1,1,1,-1,.1,100);
+    scene=new THREE.Scene();camera=new THREE.PerspectiveCamera();
     renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'low-power'});
     renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.outputColorSpace=THREE.SRGBColorSpace;
     renderer.domElement.setAttribute('aria-hidden','true');mount.append(renderer.domElement);
     renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();contextLost=true;ready=false;root.dataset.model='fallback';fallback.hidden=false;mount.hidden=true;});
     scene.add(new THREE.AmbientLight(0xffffff,1.4));const light=new THREE.DirectionalLight(0xffffff,1.6);light.position.set(-2,3,6);scene.add(light);
-    const gltf=await new GLTFLoader().loadAsync(asset('calendario-2027-web-v04.glb?v=20261216'));
+    // Embedded GLB images are blob URLs. The site's CSP permits those as images,
+    // but not as fetch requests made by Three's default ImageBitmapLoader.
+    const loader=new GLTFLoader();
+    loader.register(parser=>{
+      parser.textureLoader=new THREE.TextureLoader(parser.options.manager);
+      return {name:'CalendarImages'};
+    });
+    const gltf=await loader.loadAsync(asset('calendario-2027-web-v04.glb?v=20261216'));
     if(contextLost||!root.isConnected)throw Error('Visor no disponible');
     world=gltf.scene;world.scale.setScalar(2/.210);scene.add(world);
     hinges=nodes.map(n=>world.getObjectByName(n));clips=names.map(n=>THREE.AnimationClip.findByName(gltf.animations,n));
     if(hinges.some(n=>!n)||clips.some(c=>!c))throw Error('Modelo del calendario incompleto');
+    for(const sheet of hinges){
+      for(const face of [sheet,sheet.children[0]]){
+        if(face?.name!=='Reserva_Reverso'&&!face?.material.map?.image)throw Error('Falta una textura del calendario');
+        // The GLB separates stacked faces in Z. Taper that offset to zero at
+        // the bound edge so neither side opens a gap as the page turns.
+        const vertices=face.geometry.attributes.position;
+        for(let i=0;i<vertices.count;i++){
+          if(vertices.getY(i)===0)vertices.setZ(i,0);
+        }
+        vertices.needsUpdate=true;
+        face.geometry.computeVertexNormals();
+      }
+    }
     mixer=new THREE.AnimationMixer(world);actions=clips.map(c=>{const a=mixer.clipAction(c);a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true;a.play();a.paused=true;return a;});
     ready=true;root.dataset.model='ready';fallback.hidden=true;mount.hidden=false;
     resize();apply(progress);

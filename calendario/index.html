@@ -178,7 +178,7 @@ const container = document.getElementById('scene-container');
 const scene = new THREE.Scene();
 
 const camera = new THREE.PerspectiveCamera(32, window.innerWidth/window.innerHeight, 0.1, 100);
-camera.position.set(0, 0, 7.2);
+camera.position.set(0, 0, 8.2);
 
 const renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -207,7 +207,7 @@ scene.add(cameraRig);
 /* ---------------- GEOMETRY / MATERIAL CONSTANTS ---------------- */
 const PAGE_W = 2.82;      // proporcion A4 apaisado (297:210)
 const PAGE_H = 2.0;
-const HALF_H = PAGE_H / 2;
+const HALF_H = PAGE_H;    // cada mitad (lámina y calendario) es del doble de alto
 const RING_H = PAGE_W * (85/2000);
 
 const loader = new THREE.TextureLoader();
@@ -224,46 +224,58 @@ const pageGroups = [];
 
 PAGES.forEach((p, i) => {
   const group = new THREE.Group();
-  // stacked z: portada (index 0) delante, resto detrás
   group.position.z = -i * 0.015;
   group.userData.index = i;
   group.userData.flipped = false;
 
   if (p.cover) {
+    // Portada: un solo plano entero. Usamos un grupo pivote para poder
+    // girar alrededor del borde superior (que se convierte en el fold central
+    // con las arandillas) al abrir, y desplazar la portada hacia abajo.
+    const coverPivot = new THREE.Group();
+    group.add(coverPivot);
+
     const tex = loadTex(p.img);
     const mat = new THREE.MeshStandardMaterial({
       map: tex, roughness:.55, metalness:.05,
       color: p.dim ? 0x9a9a9a : 0xffffff
     });
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(PAGE_W, PAGE_H, 1, 1), mat);
-    mesh.position.y = 0; // centrado en la línea de arandillas, como el resto
-    group.add(mesh);
+    // El borde superior de la portada queda en el origen del pivot (el fold);
+    // el plano se extiende hacia abajo desde ahí.
+    mesh.position.y = -PAGE_H / 2;
+    coverPivot.add(mesh);
+    // Posicionar el pivot de modo que la portada quede centrada en el viewport
+    coverPivot.position.y = PAGE_H / 2;
+    group.userData.isCover = true;
+    group.userData.coverPivot = coverPivot;
     group.userData.coverMesh = mesh;
+    group.userData.pivotY = 0; // pivote = borde superior
   } else {
+    // Hoja de mes: dos mitades (lámina arriba, calendario abajo) unidas
+    // por la línea de arandillas en y=0 (el eje del pliegue).
     const supTex = loadTex(p.sup);
     const infTex = loadTex(p.inf);
     const supMat = new THREE.MeshStandardMaterial({ map: supTex, roughness:.6 });
     const infMat = new THREE.MeshStandardMaterial({ map: infTex, roughness:.6 });
 
+    // Lámina: mitad superior, su borde inferior está en el pliegue (y=0)
     const supMesh = new THREE.Mesh(new THREE.PlaneGeometry(PAGE_W, HALF_H, 1, 1), supMat);
-    supMesh.position.y = HALF_H/2;
+    supMesh.position.y = HALF_H / 2;
     group.add(supMesh);
 
+    // Calendario: mitad inferior, su borde superior está en el pliegue (y=0)
     const infMesh = new THREE.Mesh(new THREE.PlaneGeometry(PAGE_W, HALF_H, 1, 1), infMat);
-    infMesh.position.y = -HALF_H/2;
+    infMesh.position.y = -HALF_H / 2;
     group.add(infMesh);
 
     group.userData.supMesh = supMesh;
+    group.userData.infMesh = infMesh;
+    group.userData.isCover = false;
+    group.userData.pivotY = 0; // pivote = línea de pliegue central (fold)
   }
 
-  // tira de arandillas, siempre en la costura (y=0), ligeramente delante
-  if (!p.cover) {
-    const ringsMat = new THREE.MeshBasicMaterial({ map: ringsTex, transparent:true, depthWrite:false });
-    const ringsMesh = new THREE.Mesh(new THREE.PlaneGeometry(PAGE_W*1.02, RING_H*1.6), ringsMat);
-    ringsMesh.position.set(0, 0, 0.012);
-    ringsMesh.renderOrder = 10;
-    group.add(ringsMesh);
-  }
+  // Nota: no se añade tira de anillas; el fold (línea de pliegue) sigue en y=0
 
   worldRoot.add(group);
   pageGroups.push(group);
@@ -281,35 +293,67 @@ function applyProgress(progress){
   progress = Math.max(0, Math.min(MAX_PROGRESS, progress));
   state.progress = progress;
 
-  const active = progress >= 0.02;
+  const pageIndex = Math.floor(progress);
+  const local = progress - pageIndex;           // 0..1 dentro del giro actual
+  const eased = local < 1 ? Math.sin(local * Math.PI / 2) : 1;
+
+  // Respiración de la portada solo cuando está del todo cerrada
+  if (progress < 0.02) {
+    const coverPivot = pageGroups[0].userData.coverPivot;
+    if (coverPivot) coverPivot.rotation.x = -state.coverHover;
+    pageGroups[0].visible = true;
+  }
 
   pageGroups.forEach((g, i) => {
-    const local = Math.max(0, Math.min(1, progress - i));
-    // easing suave dentro del propio frame (curva simple tipo sine) para dar
-    // sensación de "despegue" en vez de giro lineal rígido
-    const eased = local < 1 ? Math.sin(local * Math.PI/2) : 1;
-    g.rotation.x = -eased * Math.PI;
-    // empuje trasero una vez pasado el ecuador, igual que el offset
-    // anti z-fighting del libro original (y+=0.01 / z-=0.005)
-    g.position.z = -i*0.015 - (local > 0.5 ? 0.01 : 0);
-
+    // Portada: gira alrededor de su borde superior (el fold), no del centro del grupo
     if (i === 0) {
-      // portada siempre visible
-      g.visible = true;
-    } else if (i === N - 1) {
-      // contraportada: solo se revela cuando hay progreso real
+      if (progress < 0.02) {
+        g.visible = true;
+        return;
+      }
+      const coverPivot = g.userData.coverPivot;
+      if (coverPivot) {
+        // Cuando ya pasamos de la portada (progress >= 1), queda completamente volteada
+        const targetAngle = progress >= 1 ? Math.PI : eased * Math.PI;
+        coverPivot.rotation.x = -targetAngle;
+        coverPivot.visible = !(progress >= 1 && eased >= 0.999);
+        coverPivot.position.z = progress >= 1 ? 0 : (eased > 0.5 ? 0.04 : 0);
+        // Al empezar el curl se resuelve el zoom de entrada
+        coverPivot.scale.set(1, 1, 1);
+        coverPivot.position.y = PAGE_H / 2;
+      }
+      g.visible = !(progress >= 1 && eased >= 0.999);
+      return;
+    }
+
+    if (i < pageIndex) {
+      // Hoja ya pasada: completamente volteada, oculta
+      g.rotation.x = -Math.PI;
+      g.visible = false;
+      g.position.z = -i * 0.015;
+    } else if (i === pageIndex && i < MAX_PROGRESS) {
+      // Hoja actual: plana, visible
       g.rotation.x = 0;
-      g.visible = active;
+      g.visible = true;
+      g.position.z = -i * 0.015;
+    } else if (i === pageIndex + 1 && pageIndex < MAX_PROGRESS) {
+      // Hoja entrante: -180° (dada la vuelta, arriba) -> 0° (plana)
+      g.rotation.x = (eased - 1) * Math.PI;
+      g.visible = eased > 0.001;
+      g.position.z = -(pageIndex) * 0.015 + 0.05; // delante durante el giro
     } else {
-      // hojas intermedias: solo visibles cuando hay progreso real
-      g.visible = active && (local < 0.999 || true);
+      // Hojas futuras: dadas la vuelta, ocultas
+      g.rotation.x = -Math.PI;
+      g.visible = false;
+      g.position.z = -i * 0.015;
     }
   });
 
-  // respiración extra de la portada solo si está cerrada del todo
-  const cover = pageGroups[0];
-  if (progress < 0.02) {
-    cover.rotation.x = -state.coverHover;
+  // Estado final: última hoja (contraportada) plana y visible
+  if (progress >= MAX_PROGRESS) {
+    pageGroups[MAX_PROGRESS].rotation.x = 0;
+    pageGroups[MAX_PROGRESS].visible = true;
+    pageGroups[MAX_PROGRESS].position.z = -MAX_PROGRESS * 0.015;
   }
 
   updateUI();
@@ -485,8 +529,25 @@ const overlay = document.getElementById('enter-overlay');
 function dismissEnter(){
   if (overlay.classList.contains('hidden')) return;
   overlay.classList.add('hidden');
-  driftAmp = 8; // mas visible en landing, como el original (x8)
-  gsap.delayedCall(1.2, () => { driftAmp = 2; }); // tras entrar, x2
+  const coverPivot = pageGroups[0].userData.coverPivot;
+  // La portada se queda donde está y hace zoom al abrir (ease-out, solo transform)
+  if (REDUCED_MOTION) {
+    coverPivot.scale.set(1.1, 1.1, 1.1);
+    coverPivot.position.y = (PAGE_H / 2) * 1.1;
+  } else {
+    const zoomProxy = { s: 1 };
+    gsap.to(zoomProxy, {
+      s: 1.1,
+      duration: 0.35,
+      ease: 'power2.out',
+      onUpdate: () => {
+        coverPivot.scale.set(zoomProxy.s, zoomProxy.s, zoomProxy.s);
+        coverPivot.position.y = (PAGE_H / 2) * zoomProxy.s;
+      },
+    });
+  }
+  driftAmp = 8;
+  gsap.delayedCall(1.2, () => { driftAmp = 2; });
 }
 document.getElementById('enter-btn').addEventListener('click', dismissEnter);
 overlay.addEventListener('click', dismissEnter);

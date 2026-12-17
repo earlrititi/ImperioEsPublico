@@ -87,7 +87,7 @@ import { withBase } from "../utils/basePath";
             placeholder="tu@correo.com"
           />
           <button class="ical-modal-submit" id="ical-reserve-submit" type="submit">
-            Continuar al pago ? 19,90 €
+            RESERVA
           </button>
           <p class="ical-modal-status" id="ical-reserve-status" aria-live="polite"></p>
         </form>
@@ -814,7 +814,7 @@ import { withBase } from "../utils/basePath";
         setStatus("Error de conexión. Inténtalo de nuevo.", "error");
       } finally {
         submitBtn.disabled = false;
-        submitBtn.textContent = "Continuar al pago ? 19,90 €";
+        submitBtn.textContent = "RESERVA";
       }
     });
   })();

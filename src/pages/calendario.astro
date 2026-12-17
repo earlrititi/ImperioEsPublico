@@ -108,7 +108,8 @@ import { withBase } from "../utils/basePath";
       --cal-muted: rgba(243, 233, 215, .62);
       --cal-ease-out: cubic-bezier(.23, 1, .32, 1);
       --ical-chrome: 304px;
-      font-family: Georgia, "Times New Roman", serif;
+      --font-serif: "Ibarra Real Nova", Georgia, serif;
+      font-family: var(--font-serif);
       color: var(--cal-ink);
       min-height: 100vh;
       min-height: 100dvh;
@@ -127,6 +128,8 @@ import { withBase } from "../utils/basePath";
       padding: 40px 16px 12px;
       text-align: center;
     }
+
+    .ical .ical-title, .ical .ical-modal-title, .ical button, .ical input { font-family: var(--font-serif); }
 
     .ical-kicker {
       position: relative;

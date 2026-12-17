@@ -13,13 +13,13 @@ const enabled = !blackFridayActive() && !excluded.test(Astro.url.pathname) && !/
     <button class="tshirt-lead__backdrop" type="button" data-tshirt-close tabindex="-1" aria-label="Cerrar"></button>
     <section class="tshirt-lead__dialog" role="dialog" aria-modal="true" aria-labelledby="tshirt-lead-title" aria-describedby="tshirt-lead-copy">
       <button class="tshirt-lead__close" type="button" data-tshirt-close aria-label="Cerrar oferta" title="Cerrar">&times;</button>
-      <div class="tshirt-lead__media">
+      <div class="tshirt-lead__media" data-product="shirt">
         <picture>
           <source type="image/avif" srcset="/images/camiseta-imperio-frontal-640.avif" />
           <img src="/images/camiseta-imperio-frontal-640.webp" alt="Camiseta Imperial de Imperio E" width="944" height="1181" loading="lazy" decoding="async" fetchpriority="low" />
         </picture>
       </div>
-      <div class="tshirt-lead__content">
+      <div class="tshirt-lead__content" data-product="shirt">
         <span class="tshirt-lead__eyebrow">Camiseta Imperial</span>
         <h2 id="tshirt-lead-title">Compra ya tu Camiseta Imperial</h2>
         <p id="tshirt-lead-copy">¡Consigue ya tu camiseta imperial!, nuestra primera y única tirada producida en conmemoración del éxito conseguido en el mundial.</p>
@@ -27,13 +27,21 @@ const enabled = !blackFridayActive() && !excluded.test(Astro.url.pathname) && !/
         <div class="tshirt-lead__actions">
           <a class="btn btn-primary tshirt-lead__submit tshirt-lead__submit--reserve" href="/reservas" data-tshirt-reserve>{reserving ? "Reservar ya" : "Comprar camiseta"}</a>
         </div>
-        {calendarActive && <a class="calendar-promo" href="/calendario" data-calendar-promo>
-          <img src="/calendario/preview/portada-2027-thumb.webp" alt="Calendario Imperial 2027" width="72" height="96" loading="lazy" />
-          <span><strong>Calendario Imperial 2027</strong><small>Preventa hasta el 31 de diciembre</small><b>RESERVA ? 19,90 ?</b></span>
-        </a>}
         <p class="tshirt-lead__fineprint">Pago seguro en Stripe. No necesitas crear una cuenta. <a href="/legal/terminos">Condiciones de compra</a>.</p>
         <details class="tshirt-lead__discount"><summary>Descuentos para suscriptores</summary><p>Con la suscripción Arcabucero tienes un 15% de descuento y con Maestre de Campo un 20%, sin descontar el envío. La suscripción es opcional.</p><a href="/suscribirse#arcabucero" data-tshirt-offer>Consultar suscripciones</a></details>
       </div>
+      {calendarActive && <>
+        <div class="tshirt-lead__media" data-product="calendar" hidden><img src="/calendario/preview/portada-2027.jpg" alt="Calendario Imperial 2027" width="640" height="800" /></div>
+        <div class="tshirt-lead__content" data-product="calendar" hidden>
+          <span class="tshirt-lead__eyebrow">Calendario Imperial 2027</span>
+          <h2>Reserva tu Calendario Imperial 2027</h2>
+          <p>Un año para descubrir nuestro legado histórico a través del arte y las efemérides de España.</p>
+          <p class="tshirt-lead__price">19,90 &euro;.</p>
+          <div class="tshirt-lead__actions"><a class="btn btn-primary tshirt-lead__submit tshirt-lead__submit--reserve" href="/calendario" data-calendar-promo>RESERVA</a></div>
+          <p class="tshirt-lead__fineprint">Preventa hasta el 31 de diciembre.</p>
+        </div>
+        <div class="promo-tabs" aria-label="Productos"><button type="button" data-promo-tab="shirt" aria-label="Camiseta" aria-pressed="true"></button><button type="button" data-promo-tab="calendar" aria-label="Calendario" aria-pressed="false"></button><span class="promo-indicator"></span></div>
+      </>}
     </section>
   </div>
 )}
@@ -59,6 +67,7 @@ const enabled = !blackFridayActive() && !excluded.test(Astro.url.pathname) && !/
   .tshirt-lead__submit--reserve{min-height:60px;font-size:1.05rem;font-weight:700}
   .tshirt-lead__submit--discount{min-height:46px;border:1px solid var(--color-red-accent);background:transparent;color:#111;font-weight:700}
   .tshirt-lead__submit--discount:hover{background:rgb(242 56 30 / 8%);transform:translateY(-1px)}
+  .tshirt-lead [data-product][hidden]{display:none}.tshirt-lead__dialog:has(.promo-tabs) .tshirt-lead__content::before{display:none}.promo-tabs{position:absolute;top:0;left:48%;right:12%;height:4px;display:flex;z-index:3;background:rgb(212 175 55 / 20%)}.promo-tabs button{width:50%;height:20px;transform:translateY(-8px);border:0;background:transparent;cursor:pointer}.promo-indicator{position:absolute;top:0;left:0;width:50%;height:4px;background:var(--color-gold);pointer-events:none;transition:transform 300ms ease}.promo-tabs[data-active="calendar"] .promo-indicator{transform:translateX(100%)}@media(max-width:680px){.promo-tabs{left:20px;right:60px}}@media(prefers-reduced-motion:reduce){.promo-indicator{transition:none}}
   .calendar-promo{display:flex;align-items:center;gap:14px;margin-top:16px;padding:12px;border:1px solid var(--color-gold);color:inherit;text-decoration:none}.calendar-promo img{width:64px;height:80px;object-fit:contain}.calendar-promo span{display:grid;gap:4px}.calendar-promo small{font-size:12px}.calendar-promo b{color:var(--color-red-deep);font-size:14px}
   .tshirt-lead__fineprint{margin:14px 0 0;font-size:12px}
   .tshirt-lead__fineprint a{text-decoration:underline}
@@ -74,6 +83,18 @@ const enabled = !blackFridayActive() && !excluded.test(Astro.url.pathname) && !/
     const storageKey = 'imperio:tshirt-offer-session:v2';
     const legacyStorageKey = 'imperio:arcabucero-offer:v1';
     const closeButtons = root.querySelectorAll('[data-tshirt-close]');
+    const tabs = root.querySelector<HTMLElement>('.promo-tabs');
+    let product = 'shirt';
+    let rotation: number | undefined;
+    const showProduct = (next: string) => {
+      product = next;
+      root.querySelectorAll<HTMLElement>('[data-product]').forEach(el => { el.hidden = el.dataset.product !== next; });
+      if (tabs) tabs.dataset.active = next;
+      root.querySelectorAll<HTMLElement>('[data-promo-tab]').forEach(el => el.setAttribute('aria-pressed', String(el.dataset.promoTab === next)));
+    };
+    const stopRotation = () => { if (rotation !== undefined) window.clearInterval(rotation); rotation = undefined; };
+    const startRotation = () => { stopRotation(); if (tabs && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) rotation = window.setInterval(() => { if (!root.hidden && !root.querySelector('[data-product]:hover') && !root.querySelector('[data-product]:focus-within')) showProduct(product === 'shirt' ? 'calendar' : 'shirt'); }, 2000); };
+    root.querySelectorAll<HTMLElement>('[data-promo-tab]').forEach(el => el.addEventListener('click', () => { showProduct(el.dataset.promoTab || 'shirt'); startRotation(); }));
     let previousOverflow = '';
     let lastFocus: Element | null = null;
     let dismissedForSession = false;
@@ -89,6 +110,7 @@ const enabled = !blackFridayActive() && !excluded.test(Astro.url.pathname) && !/
       try { sessionStorage.setItem(storageKey, state); } catch {}
     };
     const close = (state = 'closed') => {
+      stopRotation();
       persist(state);
       root.removeAttribute('data-open');
       window.setTimeout(() => { root.hidden = true; document.body.style.overflow = previousOverflow; if (lastFocus instanceof HTMLElement) lastFocus.focus(); }, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 280);
@@ -97,6 +119,7 @@ const enabled = !blackFridayActive() && !excluded.test(Astro.url.pathname) && !/
       lastFocus = document.activeElement;
       previousOverflow = document.body.style.overflow;
       root.hidden = false;
+      startRotation();
       document.body.style.overflow = 'hidden';
       requestAnimationFrame(() => { root.setAttribute('data-open', ''); (root.querySelector('.tshirt-lead__close') as HTMLElement)?.focus({ preventScroll:true }); });
     };

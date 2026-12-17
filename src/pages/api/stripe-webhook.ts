@@ -248,6 +248,21 @@ export const POST: APIRoute = async ({ request }) => {
       case "checkout.session.async_payment_succeeded":
       case "checkout.session.completed": {
         const session = event.data.object as Stripe.Checkout.Session;
+        if (session.metadata?.product === "calendario-2027") {
+          const current = await stripe.checkout.sessions.retrieve(session.id);
+          if (current.payment_status === "paid" && current.amount_total === 1990 && current.currency === "eur") {
+            const { resend } = await import("../../lib/resend");
+            const email = current.customer_details?.email ?? current.customer_email;
+            if (!email) throw new Error("CALENDAR_EMAIL_MISSING");
+            const reference = current.id;
+            const from = "Imperio Español <contacto@imperioes.com>";
+            const customer = await resend.emails.send({from,to:email,subject:"Pedido confirmado ? Calendario Imperial 2027",text:`Gracias por tu compra. Pago confirmado: 19,90 €. Referencia: ${reference}. Env?o estimado durante la primera quincena de enero. Contacto: contacto@imperioes.com.`},{idempotencyKey:`calendar-customer-${reference}`});
+            if (customer.error) throw new Error("CALENDAR_CUSTOMER_MAIL_FAILED");
+            const admin = await resend.emails.send({from,to:[ADMIN_NOTIFICATION_EMAIL,"imperio_e@hotmail.com"],subject:"Calendario 2027 ? Pago confirmado",text:`Pedido: ${reference}\nCorreo: ${email}\nImporte: 19,90 €\nConsulta la dirección de envío en Stripe.`},{idempotencyKey:`calendar-admin-${reference}`});
+            if (admin.error) throw new Error("CALENDAR_ADMIN_MAIL_FAILED");
+          }
+          break;
+        }
         if (session.metadata?.reservationAttemptId) {
           const current = await stripe.checkout.sessions.retrieve(session.id);
           await handleReservationCheckout(current);

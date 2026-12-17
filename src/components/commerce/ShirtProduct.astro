@@ -9,6 +9,7 @@ interface Props {
   heading?: "h1" | "h2";
   id?: string;
   storyHref: string;
+  campaignParams?: URLSearchParams;
 }
 
 const { titleId, heading: Heading = "h2", id, storyHref } = Astro.props;

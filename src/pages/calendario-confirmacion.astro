@@ -1,0 +1,16 @@
+﻿---
+import Layout from '../layouts/Layout.astro';
+import { stripe } from '../lib/stripe';
+export const prerender = false;
+Astro.response.headers.set('Cache-Control','no-store');
+const id = Astro.url.searchParams.get('session_id') ?? '';
+const session = /^cs_[a-zA-Z0-9_]+$/.test(id) ? await stripe.checkout.sessions.retrieve(id).catch(()=>null) : null;
+const paid = session?.metadata?.product === 'calendario-2027' && session.payment_status === 'paid' && session.amount_total === 1990 && session.currency === 'eur';
+---
+<Layout title="Confirmación del calendario | Imperio Español">
+ <main style="max-width:680px;margin:100px auto;padding:32px;text-align:center">
+ <h1>{paid ? 'Gracias por tu compra' : 'Pago pendiente de confirmación'}</h1>
+ {paid ? <><p>Tu Calendario Imperial 2027 está reservado. Pago confirmado: 19,90 €.</p><p>Envío estimado durante la primera quincena de enero.</p><p>Referencia: {session?.id}</p><p>Recibirás la confirmación por correo electrónico.</p></> : <p>Si has realizado el pago, consulta tu correo o contacta con nosotros antes de repetirlo.</p>}
+ <p><a href="mailto:contacto@imperioes.com">Contactar con nosotros</a></p><a href="/calendario">Volver al calendario</a>
+ </main>
+</Layout>

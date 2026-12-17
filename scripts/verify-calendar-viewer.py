@@ -11,7 +11,6 @@ out.mkdir(parents=True,exist_ok=True)
 expected=[("Cover_Sup",None),("Enero_Calendario","Enero_Lamina"),("Febrero_Calendario","Febrero_Lamina"),("Marzo_Calendario","Marzo_Lamina"),("Reserva_Base","Reserva_Reverso")]
 
 def reject_cookies(page):
-    # Local Astro developer toolbar can cover the mobile consent button.
     page.add_style_tag(content="astro-dev-toolbar { display: none !important; }")
     reject=page.locator("[data-cookie-reject]")
     try:
@@ -103,6 +102,12 @@ with sync_playwright() as pw:
     desktop.locator("#ical-enter").click()
     wait_page(desktop,1)
     assert abs(desktop.evaluate("__icalendario.getScale()")-2)<.01
+    zoom_in=desktop.locator("#ical-zoom-in")
+    zoom_in.click(click_count=5, delay=40)
+    assert abs(desktop.evaluate("__icalendario.inspect().zoom")-2)<.001
+    assert zoom_in.is_disabled()
+    desktop.locator("#ical-zoom-reset").click()
+    assert abs(desktop.evaluate("__icalendario.inspect().zoom")-1)<.001
     desktop.screenshot(path=str(out/"astro-v04-enero.png"),full_page=True)
     desktop.locator("#ical-next").click()
     wait_page(desktop,2)

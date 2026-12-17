@@ -1,4 +1,4 @@
-import * as THREE from './vendor/three.module.js';
+﻿import * as THREE from './vendor/three.module.js';
 import { GLTFLoader } from './vendor/loaders/GLTFLoader.js';
 
 const root = document.getElementById('ical');
@@ -18,15 +18,10 @@ if (root && !root.dataset.viewerMounted) {
   const count = document.getElementById('ical-count');
   const live = document.getElementById('ical-live');
   const hint = document.getElementById('ical-hint');
-  const zoomButton = document.getElementById('ical-zoom');
-  zoomButton?.addEventListener('click',()=>{
-    const active=root.dataset.zoom!=='true';
-    root.dataset.zoom=String(active);
-    zoomButton.setAttribute('aria-pressed',String(active));
-    zoomButton.setAttribute('aria-label',active?'Restaurar tamaño del calendario':'Ampliar calendario');
-    zoomButton.querySelector('span').textContent=active?'Reducir':'Zoom';
-    requestAnimationFrame(resize);
-  });
+  const zoomBar = root.querySelector('.ical-zoom');
+  const zoomIn = document.getElementById('ical-zoom-in');
+  const zoomOut = document.getElementById('ical-zoom-out');
+  const zoomReset = document.getElementById('ical-zoom-reset');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const fine = matchMedia('(hover: hover) and (pointer: fine)');
   const asset = name => new URL('./' + name, import.meta.url).href;
@@ -42,6 +37,8 @@ if (root && !root.dataset.viewerMounted) {
   const max = pages.length - 1;
   const clamp = (x,a,b) => Math.min(b,Math.max(a,x));
   const pad = n => String(n).padStart(2,'0');
+  const maxZoom=2;
+  let zoom=1,panX=0,panY=0;
   let renderer, camera, scene, mixer, actions=[], clips=[], hinges=[], world;
   let progress=0,target=0,displayed=-1,mode='landing',ready=false,drag=null;
   let tween=null,last=0,mouseX=0,mouseY=0,tiltX=0,tiltY=0;
@@ -76,8 +73,47 @@ if (root && !root.dataset.viewerMounted) {
     prev.classList.toggle('is-disabled',prev.disabled);next.classList.toggle('is-disabled',next.disabled);
     reserve.hidden=!(progress>=max-.0001 && !tween);
     if(announce)live.textContent=pages[i].label+', página '+(i+1)+' de '+pages.length;
+    zoomBar.hidden=i===max;
     staticPage(i);
   }
+  function updateView() {
+    // Limit panning to the printed sheet, excluding the blank canvas margins.
+    const w=book.clientWidth,h=book.clientHeight;
+    if(!w||!h)return;
+    const half=progress===0?Math.max(1.344,1.50*h/w):Math.max(2.24,1.53*h/w);
+    const paperWidth=ready?h*(.297/.210)/half:fallback.offsetWidth;
+    const paperHeight=ready?h*(progress===0?1:2)/half:fallback.offsetHeight;
+    const dx=(zoom-1)*paperWidth/2,dy=(zoom-1)*paperHeight/2;
+    panX=clamp(panX,-dx,dx);
+    panY=clamp(panY,-dy,dy);
+    fallback.style.transform=zoom===1?'':`translate(-50%,-50%) translate(${panX}px,${panY}px) scale(${zoom})`;
+    frame();
+    dirty=true;
+  }
+  function setZoom(value,x=0,y=0){
+    if(target===max||tween||progress!==target)return;
+    const scale=clamp(value,1,maxZoom);
+    // Keep the point between the fingers fixed when the scale changes.
+    panX=x+(panX-x)*scale/zoom;
+    panY=y+(panY-y)*scale/zoom;
+    zoom=scale;
+    book.classList.toggle('is-zoomed',zoom>1);
+    zoomReset.textContent=Math.round(zoom*100)+' %';
+    zoomOut.disabled=zoom===1;
+    zoomIn.disabled=zoom===maxZoom;
+    updateView();
+  }
+  function changeZoom(delta){
+    const r=stage.getBoundingClientRect();
+    const visibleY=(Math.max(0,r.top)+Math.min(innerHeight,r.bottom))/2;
+    setZoom(delta?Math.round(zoom*4+delta)/4:1,0,visibleY-(r.top+r.bottom)/2);
+    live.textContent=zoomReset.textContent+(zoom>1?', arrastra para mover la página.':'');
+  }
+  zoomIn.addEventListener('click',()=>changeZoom(1));
+  zoomOut.addEventListener('click',()=>changeZoom(-1));
+  zoomReset.addEventListener('click',()=>changeZoom(0));
+  zoomOut.disabled=true;
+
   function frame() {
     if(!renderer||contextLost||!world)return;
     const w=book.clientWidth,h=book.clientHeight;if(!w||!h)return;
@@ -94,10 +130,14 @@ if (root && !root.dataset.viewerMounted) {
     camera.position.z=distance;
     camera.near=distance-3;camera.far=distance+3;
     camera.fov=THREE.MathUtils.radToDeg(2*Math.atan(half/distance));
-    camera.setViewOffset(w,h,0,(1-open)*h/(2*half),w,h);
+    // Crop through the camera so the renderer samples the original textures.
+    const vw=w/zoom,vh=h/zoom;
+    camera.setViewOffset(w,h,(w-vw)/2-panX/zoom,
+      (1-open)*h/(2*half)+(h-vh)/2-panY/zoom,vw,vh);
   }
   function resize(){
-    if(renderer&&!contextLost){const w=book.clientWidth,h=book.clientHeight;if(w&&h){renderer.setSize(w,h,false);frame();dirty=true;}}
+    if(renderer&&!contextLost)renderer.setSize(book.clientWidth,book.clientHeight,false);
+    updateView();
   }
   function apply(p){
     progress=clamp(p,0,max);
@@ -112,6 +152,7 @@ if (root && !root.dataset.viewerMounted) {
   }
   function goTo(i,instant=false){
     i=clamp(Math.round(i),0,max);
+    if(zoom!==1)setZoom(1);
     if(mode!=='entered')markEntered();
     if(drag){drag=null;book.classList.remove('is-dragging');}
     target=i; tween=null;
@@ -123,7 +164,20 @@ if (root && !root.dataset.viewerMounted) {
   function step(delta){goTo(target+delta);}
   enter.addEventListener('click',()=>goTo(1));
   prev.addEventListener('click',()=>step(-1)); next.addEventListener('click',()=>step(1));
+  root.addEventListener('keydown',e=>{
+    if(e.ctrlKey||e.metaKey||e.altKey||!e.target.closest('#ical-book,.ical-zoom'))return;
+    if(['+','=','-','0','Escape'].includes(e.key)){
+      e.preventDefault();
+      changeZoom(e.key==='-'?-1:['0','Escape'].includes(e.key)?0:1);
+    }else if(zoom>1&&e.key.startsWith('Arrow')){
+      e.preventDefault();
+      panX+=e.key==='ArrowRight'?-60:e.key==='ArrowLeft'?60:0;
+      panY+=e.key==='ArrowDown'?-60:e.key==='ArrowUp'?60:0;
+      updateView();
+    }
+  },true);
   book.addEventListener('keydown',e=>{
+    if(e.defaultPrevented)return;
     if(e.target.closest('[data-ical-open-modal]'))return;
     let i;
     if(['ArrowRight','ArrowDown','PageDown'].includes(e.key))i=target+1;
@@ -134,14 +188,46 @@ if (root && !root.dataset.viewerMounted) {
     e.preventDefault();goTo(i,true);
   });
   book.addEventListener('pointerdown',e=>{
-    if(drag||!e.isPrimary||e.button!==0||e.target.closest('[data-ical-open-modal]'))return;
+    if(e.button!==0||e.target.closest('[data-ical-open-modal]'))return;
+    if(drag&&drag.touch&&e.pointerType==='touch'&&!drag.pinch&&drag.page!==max){
+      if(progress!==drag.page)apply(drag.page);
+      const r=book.getBoundingClientRect();
+      const p1={x:drag.lastX,y:drag.lastY},p2={x:e.clientX,y:e.clientY};
+      drag.pinch={id:e.pointerId,p1,p2,scale:zoom,distance:Math.max(1,Math.hypot(p1.x-p2.x,p1.y-p2.y)),
+        cx:r.left+r.width/2,cy:r.top+r.height/2};
+      book.setPointerCapture(e.pointerId);
+      return;
+    }
+    if(drag||!e.isPrimary)return;
     tween=null;target=Math.round(progress);
     drag={id:e.pointerId,x:e.clientX,y:e.clientY,start:progress,page:target,height:Math.max(100,Math.min(innerHeight,stage.clientHeight)*.65),moved:false,lastY:e.clientY,lastT:performance.now(),v:0};
+    drag.touch=e.pointerType==='touch';
+    drag.lastX=e.clientX;
+    drag.pan=zoom>1;
     try{book.setPointerCapture(e.pointerId);}catch{}
     book.classList.add('is-dragging');e.preventDefault();
   });
   book.addEventListener('pointermove',e=>{
-    if(!drag||drag.id!==e.pointerId)return;
+    if(!drag)return;
+    const pinch=drag.pinch;
+    if(pinch&&(e.pointerId===drag.id||e.pointerId===pinch.id)){
+      const {p1,p2,cx,cy}=pinch;
+      const point=e.pointerId===drag.id?p1:p2;
+      const x=(p1.x+p2.x)/2-cx,y=(p1.y+p2.y)/2-cy;
+      const dx=(e.clientX-point.x)/2,dy=(e.clientY-point.y)/2;
+      point.x=e.clientX;point.y=e.clientY;
+      panX+=dx;panY+=dy;
+      setZoom(pinch.scale*Math.hypot(p1.x-p2.x,p1.y-p2.y)/pinch.distance,x+dx,y+dy);
+      return;
+    }
+    if(drag.id!==e.pointerId)return;
+    if(drag.pan){
+      panX+=e.clientX-drag.lastX;panY+=e.clientY-drag.lastY;
+      drag.lastX=e.clientX;drag.lastY=e.clientY;
+      updateView();
+      return;
+    }
+    drag.lastX=e.clientX;
     const dy=drag.y-e.clientY;
     if(Math.abs(dy)>7||Math.abs(drag.x-e.clientX)>7)drag.moved=true;
     if(!drag.moved)return;
@@ -152,8 +238,9 @@ if (root && !root.dataset.viewerMounted) {
     if(!motion.matches&&ready)apply(drag.position);
   });
   function release(e,cancel=false){
-    if(!drag||drag.id!==e.pointerId)return;
+    if(!drag||(drag.id!==e.pointerId&&drag.pinch?.id!==e.pointerId))return;
     const d=drag;drag=null;book.classList.remove('is-dragging');
+    if(d.pan||d.pinch)return;
     if(cancel){goTo(Math.round(progress));return;}
     if(!d.moved){goTo(target<max?target+1:target);return;}
     const v=performance.now()-d.lastT<100?d.v:0;
@@ -165,7 +252,7 @@ if (root && !root.dataset.viewerMounted) {
   book.addEventListener('lostpointercapture',e=>release(e,true));
   book.addEventListener('wheel',e=>{
     // A large spread may extend below the fold. Leave the wheel to page scrolling.
-    if(document.documentElement.scrollHeight>innerHeight+1||Math.abs(e.deltaY)<18||e.ctrlKey)return;
+    if(zoom>1||document.documentElement.scrollHeight>innerHeight+1||Math.abs(e.deltaY)<18||e.ctrlKey)return;
     e.preventDefault();const now=performance.now();if(now-wheelAt<650)return;
     wheelAt=now;step(Math.sign(e.deltaY));
   },{passive:false});
@@ -186,8 +273,8 @@ if (root && !root.dataset.viewerMounted) {
     if(!renderer||contextLost||!world)return;
     // Restrained whole-calendar parallax; do not modify any hinge animation.
     const a=1-Math.exp(-dt/180);
-    const tx=motion.matches||drag||tween?0:mouseY*.035;
-    const ty=motion.matches||drag||tween?0:mouseX*.045;
+    const tx=motion.matches||drag||tween||zoom>1?0:mouseY*.035;
+    const ty=motion.matches||drag||tween||zoom>1?0:mouseX*.045;
     const nx=tiltX+(tx-tiltX)*a,ny=tiltY+(ty-tiltY)*a;
     if(Math.abs(nx-tiltX)+Math.abs(ny-tiltY)>.00001){tiltX=nx;tiltY=ny;world.rotation.set(tiltX,tiltY,0);dirty=true;}
     if(dirty){renderer.render(scene,camera);dirty=false;}
@@ -200,7 +287,7 @@ if (root && !root.dataset.viewerMounted) {
     if(!world)return {ready:false,progress};
     world.updateMatrixWorld(true);
     const ray=new THREE.Raycaster(),hit=y=>{ray.set(new THREE.Vector3(0,y,8),new THREE.Vector3(0,0,-1));return ray.intersectObject(world,true)[0]?.object.name??null;};
-    return {ready,progress,target,clips:clips.map(c=>({name:c.name,duration:c.duration})),lower:hit(-1),upper:hit(1),hinges:hinges.map(o=>({name:o.name,angle:o.quaternion.x,origin:o.localToWorld(new THREE.Vector3()).toArray()}))};
+    return {ready,progress,target,zoom,panX,panY,clips:clips.map(c=>({name:c.name,duration:c.duration})),lower:hit(-1),upper:hit(1),hinges:hinges.map(o=>({name:o.name,angle:o.quaternion.x,origin:o.localToWorld(new THREE.Vector3()).toArray()}))};
   }};
   raf=requestAnimationFrame(render);
   try{
@@ -208,7 +295,7 @@ if (root && !root.dataset.viewerMounted) {
     renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'low-power'});
     renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.outputColorSpace=THREE.SRGBColorSpace;
     renderer.domElement.setAttribute('aria-hidden','true');mount.append(renderer.domElement);
-    renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();contextLost=true;ready=false;root.dataset.model='fallback';fallback.hidden=false;mount.hidden=true;});
+    renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();contextLost=true;ready=false;root.dataset.model='fallback';fallback.hidden=false;mount.hidden=true;updateView();});
     scene.add(new THREE.AmbientLight(0xffffff,1.4));const light=new THREE.DirectionalLight(0xffffff,1.6);light.position.set(-2,3,6);scene.add(light);
     // Embedded GLB images are blob URLs. The site's CSP permits those as images,
     // but not as fetch requests made by Three's default ImageBitmapLoader.
@@ -240,3 +327,4 @@ if (root && !root.dataset.viewerMounted) {
     resize();apply(progress);
   }catch(e){console.warn('Calendario 3D: se muestra la versión estática.',e);ready=false;contextLost=true;root.dataset.model='fallback';fallback.hidden=false;mount.hidden=true;}
 }
+

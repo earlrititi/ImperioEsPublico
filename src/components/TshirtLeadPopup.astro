@@ -4,7 +4,8 @@ import { shirtPriceCopy } from "../config/commerce";
 import { blackFridayActive } from "../config/black-friday";
 const reserving = reservationMode();
 const excluded = /^\/(?:imperio-espanol(?:\/|$)|login|registro|recuperar-contrasena|confirmar-correo|cuenta(?:\/|$)|checkout|newsletter(?:\/|$)|suscribirse(?:\/|$)|tienda(?:\/|$)|carrito(?:\/|$)|recursos(?:\/|$)|links(?:\/|$)|legal(?:\/|$)|reservas(?:\/|$)|reserva(?:\/|$)|compra(?:\/|$)|gracias(?:\/|$)|admin(?:\/|$))/;
-const enabled = !blackFridayActive() && !excluded.test(Astro.url.pathname) && !/^\/(?:pedidos|comunicaciones)(?:\/|$)/.test(Astro.url.pathname) && Astro.url.pathname.replace(/\/$/, "") !== "/instagram";
+const calendarActive = Date.now() < Date.parse("2027-01-01T00:00:00+01:00");
+const enabled = !blackFridayActive() && !excluded.test(Astro.url.pathname) && !/^\/calendario(?:[-/]|$)/.test(Astro.url.pathname) && !/^\/(?:pedidos|comunicaciones)(?:\/|$)/.test(Astro.url.pathname) && Astro.url.pathname.replace(/\/$/, "") !== "/instagram";
 ---
 
 {enabled && (
@@ -26,6 +27,10 @@ const enabled = !blackFridayActive() && !excluded.test(Astro.url.pathname) && !/
         <div class="tshirt-lead__actions">
           <a class="btn btn-primary tshirt-lead__submit tshirt-lead__submit--reserve" href="/reservas" data-tshirt-reserve>{reserving ? "Reservar ya" : "Comprar camiseta"}</a>
         </div>
+        {calendarActive && <a class="calendar-promo" href="/calendario" data-calendar-promo>
+          <img src="/calendario/preview/portada-2027-thumb.webp" alt="Calendario Imperial 2027" width="72" height="96" loading="lazy" />
+          <span><strong>Calendario Imperial 2027</strong><small>Preventa hasta el 31 de diciembre</small><b>RESERVA ? 19,90 ?</b></span>
+        </a>}
         <p class="tshirt-lead__fineprint">Pago seguro en Stripe. No necesitas crear una cuenta. <a href="/legal/terminos">Condiciones de compra</a>.</p>
         <details class="tshirt-lead__discount"><summary>Descuentos para suscriptores</summary><p>Con la suscripción Arcabucero tienes un 15% de descuento y con Maestre de Campo un 20%, sin descontar el envío. La suscripción es opcional.</p><a href="/suscribirse#arcabucero" data-tshirt-offer>Consultar suscripciones</a></details>
       </div>
@@ -54,6 +59,7 @@ const enabled = !blackFridayActive() && !excluded.test(Astro.url.pathname) && !/
   .tshirt-lead__submit--reserve{min-height:60px;font-size:1.05rem;font-weight:700}
   .tshirt-lead__submit--discount{min-height:46px;border:1px solid var(--color-red-accent);background:transparent;color:#111;font-weight:700}
   .tshirt-lead__submit--discount:hover{background:rgb(242 56 30 / 8%);transform:translateY(-1px)}
+  .calendar-promo{display:flex;align-items:center;gap:14px;margin-top:16px;padding:12px;border:1px solid var(--color-gold);color:inherit;text-decoration:none}.calendar-promo img{width:64px;height:80px;object-fit:contain}.calendar-promo span{display:grid;gap:4px}.calendar-promo small{font-size:12px}.calendar-promo b{color:var(--color-red-deep);font-size:14px}
   .tshirt-lead__fineprint{margin:14px 0 0;font-size:12px}
   .tshirt-lead__fineprint a{text-decoration:underline}
   .tshirt-lead__price{font-weight:700}.tshirt-lead__discount{margin-top:18px;font-size:13px}.tshirt-lead__discount summary{cursor:pointer;min-height:44px;padding-block:12px;box-sizing:border-box}.tshirt-lead__discount p{font-size:13px}
@@ -104,6 +110,7 @@ const enabled = !blackFridayActive() && !excluded.test(Astro.url.pathname) && !/
       if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
     });
+    root.querySelector('[data-calendar-promo]')?.addEventListener('click', () => persist('calendar'));
     root.querySelector('[data-tshirt-reserve]')?.addEventListener('click', () => persist('reservation'));
     root.querySelector('[data-tshirt-offer]')?.addEventListener('click', () => persist('discount'));
     const scheduleOpen = (delay: number) => window.setTimeout(() => {

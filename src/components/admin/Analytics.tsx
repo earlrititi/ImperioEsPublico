@@ -4,7 +4,7 @@ type Interaction = { page: string; target: string; event: string; count: number 
 type Consent = { consent_type: string; decisions: number; accepted: number; rejected: number; withdrawals: number; identities: number };
 type Ga4Row = { dimensions: string[]; metrics: number[] };
 type Summary = { interactions: Interaction[]; consents: Consent[]; daily: { day: string; event: string; count: number }[];
-  ga4?: { status: string; totals: Ga4Row[]; traffic: Ga4Row[]; devices: Ga4Row[]; pages: Ga4Row[]; events: Ga4Row[]; truncated: boolean; thresholded: boolean } };
+  ga4?: { status: string; totals: Ga4Row[]; traffic: Ga4Row[]; devices: Ga4Row[]; pages: Ga4Row[]; events: Ga4Row[]; geography?: Ga4Row[]; hourly?: Ga4Row[]; truncated: boolean; thresholded: boolean } };
 const eventLabel: Record<string, string> = { page_view: "Visita", click: "Clic", scroll_50: "Scroll 50%", scroll_90: "Scroll 90%" };
 const consentLabel: Record<string, string> = { cookies_analytics: "Analitica", cookies_marketing: "Marketing", cookies_preferences: "Preferencias" };
 export function formatAnalyticsMetric(value: number | undefined, format: "number" | "currency" | "percent" = "number") {
@@ -66,6 +66,9 @@ export default function Analytics() {
         {data.ga4?.status==="available"&&<Bars title="Origen del tráfico · sesiones medidas" rows={[...traffic].map(([label,value])=>({label,value})).sort((a,b)=>b.value-a.value).slice(0,10)}/>}
         {data.ga4?.status==="available"&&<Bars title="Dispositivos · sesiones" rows={data.ga4.devices.map(r=>({label:r.dimensions[0],value:r.metrics[0]}))}/>}
       </div>
+      {data.ga4?.status==="available"&&<><h2>Distribución horaria y geográfica</h2>
+      {data.ga4.hourly?<Bars title="Vistas por hora · zona horaria de GA4" rows={Array.from({length:24},(_,i)=>({label:String(i).padStart(2,"0")+":00",value:data.ga4?.hourly?.find(r=>Number(r.dimensions[0])===i)?.metrics[0]??0}))}/>:<p>Informe horario no disponible.</p>}
+      {data.ga4.geography?<div class="admin-table-wrap"><table><thead><tr><th>País</th><th>Ciudad</th><th>Sesiones</th><th>Usuarios distintos</th><th>Compras medidas</th></tr></thead><tbody>{data.ga4.geography.map((r,i)=><tr key={i}><td>{r.dimensions[0]}</td><td>{r.dimensions[1]}</td>{r.metrics.map((m,j)=><td key={j}>{formatAnalyticsMetric(m)}</td>)}</tr>)}{!data.ga4.geography.length&&<tr><td colSpan={5}>Sin datos medidos.</td></tr>}</tbody></table></div>:<p>Informe geográfico no disponible.</p>}</>}
       <h2>Interacciones locales consentidas</h2>
       <div class="admin-metrics">{[["Visitas registradas", "page_view"], ["Clics", "click"], ["Scroll 50%", "scroll_50"], ["Scroll 90%", "scroll_90"]].map(([label, name]) => <div key={name}><span>{label}</span><strong>{totals(name).toLocaleString("es-ES")}</strong></div>)}</div>
       <div class="admin-toolbar"><h2>Paginas y elementos</h2><label>Buscar <input type="search" value={query} onInput={e => { setQuery(e.currentTarget.value); setPage(0); }} /></label><label>Evento <select value={event} onChange={e => { setEvent(e.currentTarget.value); setPage(0); }}><option value="">Todos</option>{Object.entries(eventLabel).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label></div>

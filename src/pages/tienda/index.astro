@@ -291,6 +291,26 @@ import { ZoomIn as ZoomInNodes } from "lucide";
     status: "idle" | "typing" | "complete";
   };
 
+  const mobileStory = window.matchMedia("(max-width: 700px), (hover: none)");
+  const storyDialog = document.createElement("dialog");
+  storyDialog.className = "story-reader";
+  storyDialog.setAttribute("aria-labelledby", "story-reader-title");
+  storyDialog.innerHTML = '<div class="story-reader-shell"><button type="button" class="story-reader-close" aria-label="Cerrar explicaci&oacute;n">&times;</button><h2 id="story-reader-title"></h2><div class="story-reader-copy"></div></div>';
+  document.body.append(storyDialog);
+  storyDialog.querySelector("button")?.addEventListener("click", () => storyDialog.close());
+  storyDialog.addEventListener("click", (event) => { if (event.target === storyDialog) storyDialog.close(); });
+  function openStoryReader(annotation: HTMLElement) {
+    const sources = [...annotation.querySelectorAll<HTMLElement>("[data-type-copy]")];
+    storyDialog.querySelector("h2")!.textContent = sources[0]?.dataset.typeSource ?? "";
+    const copy = storyDialog.querySelector(".story-reader-copy")!;
+    copy.replaceChildren(...sources.slice(1).map(source => {
+      const paragraph = document.createElement("p");
+      paragraph.textContent = source.dataset.typeSource ?? "";
+      return paragraph;
+    }));
+    if (!storyDialog.open) storyDialog.showModal();
+  }
+
   const annotationStates = new WeakMap<HTMLElement, AnnotationTypingState>();
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -400,8 +420,9 @@ import { ZoomIn as ZoomInNodes } from "lucide";
 
   storyAnnotations.forEach((annotation) => {
     annotationStates.set(annotation, { run: 0, status: "idle" });
-    annotation.addEventListener("pointerenter", () => typeAnnotation(annotation));
-    annotation.addEventListener("focus", () => typeAnnotation(annotation));
+    annotation.addEventListener("pointerenter", () => { if (!mobileStory.matches) typeAnnotation(annotation); });
+    annotation.addEventListener("focus", () => { if (!mobileStory.matches) typeAnnotation(annotation); });
+    annotation.addEventListener("click", () => { if (mobileStory.matches) openStoryReader(annotation); });
     annotationObserver.observe(annotation);
   });
 
@@ -1338,7 +1359,7 @@ import { ZoomIn as ZoomInNodes } from "lucide";
     }
 
     .shirt-story__canvas {
-      width: 140%;
+      width: 100%;
     }
 
     .shirt-detail {
@@ -1395,4 +1416,16 @@ import { ZoomIn as ZoomInNodes } from "lucide";
       transition: none;
     }
   }
+  @media (max-width: 700px), (hover: none) {
+    .shirt-story__annotation:is(:hover, :focus-visible) { transform: none; }
+    .shirt-story__annotation-inner { display: none; }
+    .shirt-story__annotation { background: transparent; box-shadow: none; border: 0; cursor: pointer; }
+    .shirt-story__annotation::after { content: "+"; position: absolute; inset: 50% auto auto 50%; transform: translate(-50%, -50%); display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #4b1013; color: white; border: 1px solid #f2e7d3; font: 700 20px/1 Georgia, serif; }
+  }
+  :global(.story-reader) { box-sizing: border-box; width: min(92vw, 36rem); max-height: 85dvh; padding: 0; border: 2px solid #4b1013; border-radius: 8px; background: #f2e7d3; color: #17130f; overflow: auto; }
+  :global(.story-reader::backdrop) { background: rgb(0 0 0 / 65%); }
+  :global(.story-reader-shell) { padding: 1.5rem; }
+  :global(.story-reader-close) { display: block; margin-left: auto; min-width: 44px; min-height: 44px; font-size: 1.75rem; color: #4b1013; background: transparent; border: 0; cursor: pointer; }
+  :global(.story-reader h2) { font: 700 1.4rem/1.2 Georgia, serif; color: #4b1013; margin: 0 0 1rem; overflow-wrap: anywhere; }
+  :global(.story-reader-copy p) { font: 400 1rem/1.6 Georgia, serif; white-space: pre-line; overflow-wrap: anywhere; margin: 0 0 1rem; }
 </style>

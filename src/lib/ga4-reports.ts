@@ -3,7 +3,7 @@ import { GoogleAuth } from "google-auth-library";
 export const GA4_PROPERTY_ID = "558692820";
 export type Ga4ReportRow = { dimensions: string[]; metrics: number[] };
 export type Ga4Summary = { status: "available" | "not_configured" | "unavailable"; measuredOnly: true;
-  totals: Ga4ReportRow[]; traffic: Ga4ReportRow[]; devices: Ga4ReportRow[]; pages: Ga4ReportRow[]; events: Ga4ReportRow[];
+  totals: Ga4ReportRow[]; traffic: Ga4ReportRow[]; devices: Ga4ReportRow[]; pages: Ga4ReportRow[]; events: Ga4ReportRow[]; geography: Ga4ReportRow[];
   truncated: boolean; thresholded: boolean; };
 export type AutomationRevenue = { status: Ga4Summary["status"]; days: 30; measuredOnly: true; limited: boolean;
   items: { key: string; sessions: number; purchases: number; revenue: number }[] };
@@ -31,25 +31,25 @@ export function ga4Requests(days: number) {
     report(["sessionSourceMedium", "sessionCampaignName"], ["sessions", "activeUsers", "ecommercePurchases", "purchaseRevenue", "purchaserRate"]),
     report(["deviceCategory"], ["sessions", "activeUsers", "ecommercePurchases", "purchaseRevenue", "purchaserRate"]),
     report(["pagePath", "pageTitle"], ["screenPageViews", "activeUsers"]),
-    report(["eventName"], ["eventCount", "totalUsers"])];
+    report(["eventName"], ["eventCount", "totalUsers"]),\n    report(["country", "city"], ["sessions", "activeUsers", "ecommercePurchases", "purchaseRevenue"])];
 }
-const empty = (status: Ga4Summary["status"]): Ga4Summary => ({ status, measuredOnly: true, totals: [], traffic: [], devices: [], pages: [], events: [], truncated: false, thresholded: false });
+const empty = (status: Ga4Summary["status"]): Ga4Summary => ({ status, measuredOnly: true, totals: [], traffic: [], devices: [], pages: [], events: [], geography: [], truncated: false, thresholded: false });
 export function decodeGa4Reports(value: unknown): Ga4Summary {
   const reports = (value as { reports?: any[] })?.reports;
-  if (!Array.isArray(reports) || reports.length !== 5) throw Error("INVALID_GA4_RESPONSE");
+  if (!Array.isArray(reports) || reports.length !== 6) throw Error("INVALID_GA4_RESPONSE");
   const rows = reports.map((report, reportIndex) => {
     if (!Array.isArray(report.rows ?? [])) throw Error("INVALID_GA4_RESPONSE");
     return (report.rows ?? []).map((row: any) => ({
       dimensions: (row.dimensionValues ?? []).map((v: { value: string }) => String(v.value).slice(0, 500)),
       metrics: (row.metricValues ?? []).map((v: { value: string }, metricIndex: number) => {
-        const revenueIndex = reportIndex === 0 ? 4 : reportIndex === 1 || reportIndex === 2 ? 3 : -1;
+        const revenueIndex = reportIndex === 0 ? 4 : reportIndex === 1 || reportIndex === 2 || reportIndex === 5 ? 3 : -1;
         const number = Number(v.value);
         if (!Number.isFinite(number) || (number < 0 && metricIndex !== revenueIndex)) throw Error("INVALID_GA4_RESPONSE");
         return number;
       }),
     }));
   });
-  return { status: "available", measuredOnly: true, totals: rows[0], traffic: rows[1], devices: rows[2], pages: rows[3], events: rows[4],
+  return { status: "available", measuredOnly: true, totals: rows[0], traffic: rows[1], devices: rows[2], pages: rows[3], events: rows[4], geography: rows[5],
     truncated: reports.some(r => Number(r.rowCount ?? 0) > (r.rows?.length ?? 0)),
     thresholded: reports.some(r => r.metadata?.subjectToThresholding === true) };
 }

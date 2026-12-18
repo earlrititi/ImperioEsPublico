@@ -12,9 +12,24 @@ export const GET: APIRoute = async context => {
     await requireAdmin(context);
     const result = await (await database()).from("newsletter_campaigns").select("*").order("created_at",{ascending:false}).limit(100);
     if(result.error) throw new Error("DATABASE_UNAVAILABLE");
-    const logs=await (await database()).from("email_logs").select("campaign_id,status,delivery_status,provider_delivery_confirmed_at").not("campaign_id","is",null).limit(10001);
+    const logs=await (await database()).from("email_logs").select("campaign_id,status,delivery_status,provider_delivery_confirmed_at,provider_message_id").not("campaign_id","is",null).limit(10001);
     if(logs.error || logs.data.length>10000)throw Error("DATABASE_UNAVAILABLE");
-    return privateJson({items:result.data.map(c=>({...c,delivery:{
+    const db = await database();
+    const ids = [...new Set(logs.data.map(l=>l.provider_message_id).filter(Boolean))];
+    const events: {provider_message_id:string;event_type:string;url:string|null}[] = [];
+    for(let i=0;i<ids.length;i+=100){
+      const batch=await db.from("email_provider_events").select("provider_message_id,event_type,url").in("provider_message_id",ids.slice(i,i+100)).in("event_type",["opened","clicked","delivered"]).limit(10001);
+      if(batch.error || batch.data.length>10000) throw Error("DATABASE_UNAVAILABLE");
+      events.push(...batch.data);
+    }
+    const engagement=(id:string)=>{
+      const messages=new Set(logs.data.filter(l=>l.campaign_id===id).map(l=>l.provider_message_id));
+      const rows=events.filter(e=>messages.has(e.provider_message_id));
+      const opens=rows.filter(e=>e.event_type==="opened"), clicks=rows.filter(e=>e.event_type==="clicked");
+      const links=Object.entries(clicks.reduce<Record<string,number>>((a,e)=>{if(e.url)a[e.url]=(a[e.url]??0)+1;return a;},{})).map(([url,count])=>({url,count}));
+      return {observed:rows.length>0,opened:new Set(opens.map(e=>e.provider_message_id)).size,clicked:new Set(clicks.map(e=>e.provider_message_id)).size,opens:opens.length,clicks:clicks.length,links};
+    };
+    return privateJson({items:result.data.map(c=>({...c,engagement:engagement(c.id),delivery:{
       accepted:logs.data.filter(l=>l.campaign_id===c.id&&l.status==="sent").length,
       delivered:logs.data.filter(l=>l.campaign_id===c.id&&l.provider_delivery_confirmed_at&&!['bounced','complained','failed'].includes(l.delivery_status)).length,
       bounced:logs.data.filter(l=>l.campaign_id===c.id&&l.delivery_status==="bounced").length,

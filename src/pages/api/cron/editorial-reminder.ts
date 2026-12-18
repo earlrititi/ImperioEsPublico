@@ -13,7 +13,7 @@ export const GET: APIRoute=async ({request})=>{
   const day=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Madrid",year:"numeric",month:"2-digit",day:"2-digit"}).format(now);
   const weekday=new Intl.DateTimeFormat("en-US",{timeZone:"Europe/Madrid",weekday:"short"}).format(now);
   const hour=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Madrid",hour:"2-digit",hourCycle:"h23"}).format(now);
-  if(!["Mon","Fri"].includes(weekday)||hour!=="09")return privateJson({status:"outside_schedule"});
+  if(!["Mon","Fri"].includes(weekday)||!["09","10"].includes(hour))return privateJson({status:"outside_schedule"});
   const db=await database();
   const claim=await db.from("editorial_reminders").insert({day,status:"claimed"}).select("day").single();
   if(claim.error){if(claim.error.code==="23505")return privateJson({status:"already_claimed"});return privateJson({error:"CLAIM_FAILED"},503);}

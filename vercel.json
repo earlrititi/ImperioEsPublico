@@ -73,5 +73,15 @@
         }
       ]
     }
+  ],
+  "crons": [
+    {
+      "path": "/api/cron/editorial-reminder",
+      "schedule": "0 7 * * 1,5"
+    },
+    {
+      "path": "/api/cron/editorial-reminder",
+      "schedule": "0 8 * * 1,5"
+    }
   ]
 }

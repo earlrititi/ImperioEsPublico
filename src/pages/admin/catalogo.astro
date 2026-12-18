@@ -1,0 +1,9 @@
+---
+import AdminShell from "../../layouts/AdminShell.astro";
+import StripeCatalog from "../../components/admin/StripeCatalog";
+import { requireAdmin } from "../../lib/reservations";
+export const prerender = false;
+Astro.response.headers.set("Cache-Control", "private, no-store");
+try { await requireAdmin(Astro); } catch { return Astro.redirect("/login?next=/admin/catalogo"); }
+---
+<AdminShell title="Catálogo de Stripe"><StripeCatalog client:load /></AdminShell>

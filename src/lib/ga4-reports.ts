@@ -4,7 +4,7 @@ export const GA4_PROPERTY_ID = "558692820";
 export type Ga4ReportRow = { dimensions: string[]; metrics: number[] };
 export type Ga4Summary = { status: "available" | "not_configured" | "unavailable"; measuredOnly: true;
   totals: Ga4ReportRow[]; traffic: Ga4ReportRow[]; devices: Ga4ReportRow[]; pages: Ga4ReportRow[]; events: Ga4ReportRow[];
-  truncated: boolean; thresholded: boolean; };
+  truncated: boolean; thresholded: boolean; geography?: Ga4ReportRow[]; hourly?: Ga4ReportRow[]; };
 export type AutomationRevenue = { status: Ga4Summary["status"]; days: 30; measuredOnly: true; limited: boolean;
   items: { key: string; sessions: number; purchases: number; revenue: number }[] };
 
@@ -66,6 +66,22 @@ export async function ga4Summary(days: number): Promise<Ga4Summary> {
       url: `https://analyticsdata.googleapis.com/v1beta/properties/${GA4_PROPERTY_ID}:batchRunReports`, method: "POST",
       data: { requests: ga4Requests(days) }, timeout: 12000,
     });
-    return decodeGa4Reports(result.data);
+    const summary = decodeGa4Reports(result.data);
+    // Keep supplemental reports separate from the five-report core batch.
+    try {
+      const report = (dimensions:string[], metrics:string[], limit:number) => ({
+        dateRanges:[{startDate:`${days}daysAgo`,endDate:"yesterday"}],
+        dimensions:dimensions.map(name=>({name})),metrics:metrics.map(name=>({name})),
+        limit,orderBys:[{metric:{metricName:metrics[0]},desc:true}]
+      });
+      const extra = await client.request({url:`https://analyticsdata.googleapis.com/v1beta/properties/${GA4_PROPERTY_ID}:batchRunReports`,method:"POST",data:{requests:[report(["country","city"],["sessions","totalUsers","ecommercePurchases"],100),report(["hour"],["screenPageViews","eventCount"],24)]},timeout:8000});
+      const reports=(extra.data as {reports?:any[]}).reports;
+      if(!Array.isArray(reports)||reports.length!==2)throw Error("INVALID_GA4_RESPONSE");
+      const decode=(r:any):Ga4ReportRow[]=>(r.rows??[]).map((row:any)=>({dimensions:row.dimensionValues.map((v:any)=>String(v.value)),metrics:row.metricValues.map((v:any)=>{const n=Number(v.value);if(!Number.isFinite(n)||n<0)throw Error("INVALID_GA4_RESPONSE");return n;})}));
+      summary.geography=decode(reports[0]);summary.hourly=decode(reports[1]);
+      summary.truncated ||= reports.some(r=>Number(r.rowCount??0)>(r.rows?.length??0));
+      summary.thresholded ||= reports.some(r=>r.metadata?.subjectToThresholding===true);
+    } catch { /* Core analytics remain available if supplemental reports fail. */ }
+    return summary;
   } catch { return empty("unavailable"); }
 }

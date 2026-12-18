@@ -21,11 +21,12 @@ export const GET: APIRoute = async context => {
       if (page === 99) productsTruncated = true;
     }
     const pricesByProduct = new Map<string, Array<Record<string, unknown>>>();
-    let priceCursor: string | undefined;
     let pricesTruncated = false;
     let priceCount = 0;
-    for (let page = 0; page < 100; page++) {
-      const result = await stripe.prices.list({ limit:100, ...(priceCursor ? {starting_after:priceCursor} : {}) });
+    for (const active of [true, false]) {
+      let priceCursor: string | undefined;
+      for (let page = 0; page < 100; page++) {
+      const result = await stripe.prices.list({ active, limit:100, ...(priceCursor ? {starting_after:priceCursor} : {}) });
       for (const price of result.data) {
         const productId = typeof price.product === "string" ? price.product : price.product.id;
         const values = pricesByProduct.get(productId) ?? [];
@@ -37,6 +38,7 @@ export const GET: APIRoute = async context => {
       if (!result.has_more || !result.data.length) break;
       priceCursor = result.data[result.data.length - 1].id;
       if (page === 99) pricesTruncated = true;
+    }
     }
     const enriched = products.map(p => {
       const prices = pricesByProduct.get(String(p.id)) ?? [];

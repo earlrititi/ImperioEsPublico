@@ -54,6 +54,15 @@ export default function ArticleEditor() {
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const [refresh, setRefresh] = useState(0), [ready, setReady] = useState(false), [, updateTools] = useState(0);
   const [filter, setFilter] = useState("all"), [search, setSearch] = useState(""), [query, setQuery] = useState(""), [slugTouched, setSlugTouched] = useState(false);
+  const [notes,setNotes]=useState("");
+  async function assist() {
+    setBusy(true);setError("");setMessage("");
+    try {
+      const result=await api<{draft:ArticleDraft}>("/api/admin/articles",{action:"assist",notes});
+      setArticle(null);setIdentity(null);setDraft(result.draft);setSlugTouched(false);setDirty(true);setPreview("");setView("edit");
+      setMessage("Borrador asistido. Revisa los hechos históricos y añade una portada antes de publicar.");
+    } catch(reason){setError((reason as Error).message);} finally{setBusy(false);}
+  }
   const status = article?.status ?? "draft";
 
   useEffect(() => {
@@ -205,6 +214,7 @@ export default function ArticleEditor() {
     <input hidden type="file" ref={fileInput} accept="image/jpeg,image/png,image/webp,image/avif" onChange={event => { const file = event.currentTarget.files?.[0]; if (file) void upload(file); }} />
     {view === "library" ? <>
       <div class="admin-toolbar admin-article-heading"><h1>Articulos</h1><button class="admin-primary" onClick={create} disabled={busy}><Icon node={Plus} /> Crear articulo</button></div>
+      <section class="admin-article-library-tools"><h2>Escribe un artículo desde tus apuntes</h2><p>Pega el texto de Adri o sus notas. El asistente prepara un borrador editable, con título y SEO.</p><textarea aria-label="Apuntes del artículo" rows={6} maxLength={20000} value={notes} onInput={e=>setNotes(e.currentTarget.value)} style={{width:"100%"}}/><button class="admin-primary" disabled={busy||notes.trim().length<80} onClick={()=>void assist()}>Preparar borrador</button></section>
       <div class="admin-article-library-tools">
         <div role="tablist" aria-label="Estado de los articulos" class="admin-article-tabs">{filters.map(([value, label]) => <button key={value} role="tab" aria-selected={filter === value} aria-controls="article-library" disabled={busy} onClick={() => { setFilter(value); setPage(0); setError(""); }}>{label}{counts[value] !== undefined && <span>{counts[value]}</span>}</button>)}</div>
         <label class="admin-article-search"><Icon node={Search} /><input type="search" aria-label="Buscar articulos" placeholder="Buscar articulos" value={search} maxLength={100} onInput={event => setSearch(event.currentTarget.value)} /></label>

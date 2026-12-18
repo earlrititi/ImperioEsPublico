@@ -113,12 +113,18 @@ export async function audienceDetail(emailValue: string, pageValue: string | nul
   const email = normalizeEmail(emailValue); if (!validEmail(email)) throw Error("INVALID_INPUT");
   const page = Number(pageValue ?? 0); if (!Number.isInteger(page) || page < 0 || page > 10000) throw Error("INVALID_INPUT");
   const client = db ?? await database();
-  const [contact, timeline] = await Promise.all([
+  const [contact, timeline, shirts, calendars] = await Promise.all([
     client.from("admin_audience_contacts").select(`${CONTACT_COLUMNS},source_ids`).eq("email", email).maybeSingle(),
     client.from("admin_audience_timeline").select("id,source,occurred_at,label,status,detail", {count: "exact"}).eq("email", email).order("occurred_at", {ascending:false}).order("id").range(page * 25, page * 25 + 24),
+    client.from("commerce_orders").select("id,total,refunded_amount,status,paid_at,pack_imperial,stripe_payment_intent_id",{count:"exact"}).eq("customer_email",email).order("paid_at",{ascending:false}).limit(100),
+    client.from("calendar_orders").select("id,total,refunded_amount,status,paid_at,stripe_payment_intent_id",{count:"exact"}).eq("customer_email",email).order("paid_at",{ascending:false}).limit(100),
   ]);
   assertResult(contact); assertResult(timeline); if (!contact.data) throw Error("NOT_FOUND");
-  return {contact: contact.data, events: (timeline.data ?? []).map((r: any) => ({...r, label:redactedText(r.label, 500)})), total: timeline.count ?? 0, page, pageSize:25};
+  const purchases = shirts.error || calendars.error ? null : {
+    rows:[...(shirts.data??[]).map((r:any)=>({...r,product:r.pack_imperial?"Pack Imperial":"Camiseta"})),...(calendars.data??[]).map((r:any)=>({...r,product:"Calendario"}))].filter(r=>r.paid_at&&r.status!=="CANCELLED").sort((a,b)=>String(b.paid_at).localeCompare(String(a.paid_at))),
+    limited:(shirts.count??0)>100||(calendars.count??0)>100
+  };
+  return {contact: contact.data, purchases, events: (timeline.data ?? []).map((r: any) => ({...r, label:redactedText(r.label, 500)})), total: timeline.count ?? 0, page, pageSize:25};
 }
 
 export type DashboardDependencies = {

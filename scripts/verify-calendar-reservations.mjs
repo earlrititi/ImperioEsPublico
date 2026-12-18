@@ -18,7 +18,7 @@ const cookie = `sb-fixture-auth-token=base64-${encode({access_token:token,refres
 const existing = {id:"00000000-0000-4000-8000-000000000001",email:"anterior@example.invalid",source:"calendario",created_at:"2026-12-15T10:00:00Z"};
 const leads = [existing,{...existing,id:"00000000-0000-4000-8000-000000000002",email:"camiseta@example.invalid",source:"tshirt_20_popup"}];
 const events = new Map(), sends=[], history=[], calendarOrders = new Map();
-let adminReads=0, providerFails=false;
+let adminReads=0, providerFails=false, refundedAmount=990;
 const calendarSession = {
   id: "cs_test_calendar_fixture", object: "checkout.session", livemode: false, mode: "payment",
   status: "complete", payment_status: "paid", amount_total: 1990, currency: "eur",
@@ -29,7 +29,7 @@ const calendarSession = {
 Stripe.StripeResource.prototype._makeRequest = async (method, path) => {
   if (method === "GET" && path === "/v1/checkout/sessions/cs_test_calendar_fixture") return calendarSession;
   if (method === "GET" && path === "/v1/charges/ch_test_calendar_fixture")
-    return { id: "ch_test_calendar_fixture", payment_intent: "pi_test_calendar_fixture", amount_refunded: 1990 };
+    return { id: "ch_test_calendar_fixture", payment_intent: "pi_test_calendar_fixture", amount_refunded: refundedAmount };
   throw Error(`Unexpected Stripe fixture request ${method} ${path}`);
 };
 const json=(value,status=200,headers={})=>Response.json(value,{status,headers});
@@ -141,9 +141,18 @@ res=await list();
 assert.equal(res.status,200);data=await res.json();
 assert.equal(data.calendarPaidOrdersCount,1);
 assert.equal(data.calendarPaidOrders[0].customer_email,"buyer@example.invalid");
-res=await signedWebhook("charge.refunded","evt_calendar_refund",{id:"ch_test_calendar_fixture",payment_intent:"pi_test_calendar_fixture"});
+res=await signedWebhook("charge.refunded","evt_calendar_partial_refund",{id:"ch_test_calendar_fixture",payment_intent:"pi_test_calendar_fixture"});
+assert.equal(res.status,200);
+assert.equal([...calendarOrders.values()][0].status,"PARTIALLY_REFUNDED");
+assert.equal([...calendarOrders.values()][0].refunded_amount,990);
+refundedAmount=1990;
+res=await signedWebhook("charge.refunded","evt_calendar_full_refund",{id:"ch_test_calendar_fixture",payment_intent:"pi_test_calendar_fixture"});
 assert.equal(res.status,200);
 assert.equal([...calendarOrders.values()][0].status,"REFUNDED");
+assert.equal([...calendarOrders.values()][0].refunded_amount,1990);
+res=await signedWebhook("checkout.session.async_payment_succeeded","evt_calendar_late_checkout",calendarSession);
+assert.equal(res.status,200);
+assert.equal([...calendarOrders.values()][0].status,"REFUNDED","late duplicate Checkout event must not erase refund state");
 assert.equal([...calendarOrders.values()][0].refunded_amount,1990);
 const invalid=await app.fetch(new Request(base+"/api/stripe-webhook",{method:"POST",headers:{"content-type":"application/json","stripe-signature":"invalid"},body:"{}"}));
 assert.equal(invalid.status,400);

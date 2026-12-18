@@ -10,7 +10,7 @@
   "crons": [
     {
       "path": "/api/newsletter-maintenance",
-      "schedule": "* * * * *"
+      "schedule": "0 8 * * *"
     }
   ],
   "headers": [

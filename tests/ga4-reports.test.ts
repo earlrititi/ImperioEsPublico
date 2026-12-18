@@ -4,7 +4,7 @@ import { ga4Requests, decodeGa4Reports, ga4Summary, automationRevenue } from "..
 
 test("GA4 reports have fixed dimensions, bounded rows and complete days", () => {
   const requests = ga4Requests(30);
-  assert.equal(requests.length, 5);
+  assert.equal(requests.length, 6);
   assert.equal(requests[0].dateRanges[0].endDate, "yesterday");
   for (const request of requests.slice(0, 3)) {
     assert.ok(request.metrics.some(metric => metric.name === "purchaseRevenue"));
@@ -19,7 +19,7 @@ test("GA4 keeps missing, empty and limited data distinct", async () => {
   delete process.env.GA4_SERVICE_ACCOUNT_JSON;
   try { assert.equal((await ga4Summary(30)).status, "not_configured"); }
   finally { if (old !== undefined) process.env.GA4_SERVICE_ACCOUNT_JSON = old; }
-  const reports = Array.from({length:5}, () => ({rows:[],rowCount:0}));
+  const reports = Array.from({length:6}, () => ({rows:[],rowCount:0}));
   assert.equal(decodeGa4Reports({reports}).status, "available");
   assert.deepEqual(decodeGa4Reports({reports}).totals, []);
   assert.equal(decodeGa4Reports({reports:reports.map(r=>({...r,rowCount:10}))}).truncated, true);
@@ -27,7 +27,7 @@ test("GA4 keeps missing, empty and limited data distinct", async () => {
 });
 
 test("GA4 accepts net negative revenue after refunds but never negative counts or rates", () => {
-  const reports = Array.from({length:5}, () => ({rows:[],rowCount:0})) as any[];
+  const reports = Array.from({length:6}, () => ({rows:[],rowCount:0})) as any[];
   reports[0].rows = [{metricValues:[0,0,0,0,-26.99,0].map(value=>({value:String(value)}))}];
   reports[1].rows = [{dimensionValues:[{value:"instagram / social"},{value:"launch"}],metricValues:[1,1,0,-26.99,0].map(value=>({value:String(value)}))}];
   assert.equal(decodeGa4Reports({reports}).traffic[0].metrics[3], -26.99);
@@ -39,7 +39,7 @@ test("GA4 accepts net negative revenue after refunds but never negative counts o
 });
 
 test("automation revenue is measured campaign data, never an email-to-order inference", () => {
-  const empty = decodeGa4Reports({reports:Array.from({length:5},()=>({rows:[]}))});
+  const empty = decodeGa4Reports({reports:Array.from({length:6},()=>({rows:[]}))});
   assert.deepEqual(automationRevenue(empty).items, []);
   const summary = { ...empty, truncated: true, traffic: [
     {dimensions:["imperio_newsletter / email","imperio_welcome"],metrics:[4,3,1,22.31,0.3]},

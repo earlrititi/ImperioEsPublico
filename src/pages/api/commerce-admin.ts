@@ -94,6 +94,8 @@ export const GET: APIRoute = async (context) => {
     return privateJson({
       inventory: inventory.data,
       rows,
+      calendarOrders: calendarOrders.data ?? [],
+      calendarOrderCount: calendarOrders.count ?? 0,
       count: list.count,
       page,
       view,

@@ -7,7 +7,7 @@ import { messagePreview } from "./corporate-mail-preview";
 import { normalizeEmail, validEmail } from "./newsletter-audience";
 
 const MESSAGE_COLUMNS = "id,source,source_id,direction,created_at,occurred_at,sent_at,last_provider_check,sender,email,recipient_email,customer_name,subject,subject_available,type,flow,stage,source_status,state,delivery_status,provider,provider_id,order_id,attempts,seen,in_reply_to";
-const CONTACT_COLUMNS = "email,name,created_at,sources,user_id,consent_id,marketing_accepted_at,consent_source,verified_at,suppressed,suppression_reason,preference,state,welcome_step,welcome_status,next_mail_at,last_mail_at,order_count,shipped_at,customer_received_at";
+const CONTACT_COLUMNS = "email,name,created_at,sources,user_id,consent_id,marketing_accepted_at,consent_source,verified_at,suppressed,suppression_reason,preference,state,welcome_step,welcome_status,next_mail_at,last_mail_at,order_count,shipped_at,customer_received_at,reservation_count,shirt_order_count,pack_order_count,calendar_order_count,lifetime_value,active_subscriptions,product_interest,last_interaction_at,commercial_segment";
 type Query = ReturnType<typeof dashboardQuery>;
 type DB = Awaited<ReturnType<typeof database>>;
 function assertResult(result: {error: unknown}) { if (result.error) throw Error("COMMUNICATIONS_MIGRATION_REQUIRED"); }
@@ -18,6 +18,8 @@ function filterQuery(q: any, filters: Query, audience = false) {
   }
   if (filters.state) q = q.eq("state", filters.state);
   if (filters.source) q = audience ? q.contains("sources", [filters.source]) : q.eq("source", filters.source);
+  if (audience && filters.segment) q = q.eq("commercial_segment", filters.segment);
+  if (audience && filters.product) q = q.contains("product_interest", [filters.product]);
   if (filters.stage) q = q.eq(audience ? "welcome_step" : "stage", filters.stage);
   if (!audience) {
     if (filters.direction) q = q.eq("direction", filters.direction);
@@ -26,7 +28,7 @@ function filterQuery(q: any, filters: Query, audience = false) {
       if (filters[input]) q = q.eq(column, filters[input]);
     }
   }
-  const dateColumn = audience ? "created_at" : "occurred_at";
+  const dateColumn = audience ? "last_interaction_at" : "occurred_at";
   if (filters.from) q = q.gte(dateColumn, `${filters.from}T00:00:00Z`);
   if (filters.to) q = q.lt(dateColumn, new Date(Date.parse(filters.to) + 86400000).toISOString());
   return q;
@@ -36,7 +38,7 @@ export async function readDashboardPage(params: URLSearchParams, audience = fals
   if (filters.from && filters.to && filters.from > filters.to) throw Error("INVALID_INPUT");
   // These service-only SQL views intentionally do not reuse the queue write types.
   const client: any = db ?? await database();
-  let query: any = client.from(audience ? "admin_audience_contacts" : "admin_communication_records")
+  let query: any = client.from(audience ? "admin_crm_contacts" : "admin_communication_records")
     .select(audience ? CONTACT_COLUMNS : MESSAGE_COLUMNS, {count: "exact"});
   query = filterQuery(query, filters, audience)
     .order(audience ? "created_at" : "occurred_at", {ascending: filters.sort === "oldest"})
@@ -114,8 +116,8 @@ export async function audienceDetail(emailValue: string, pageValue: string | nul
   const page = Number(pageValue ?? 0); if (!Number.isInteger(page) || page < 0 || page > 10000) throw Error("INVALID_INPUT");
   const client = db ?? await database();
   const [contact, timeline] = await Promise.all([
-    client.from("admin_audience_contacts").select(`${CONTACT_COLUMNS},source_ids`).eq("email", email).maybeSingle(),
-    client.from("admin_audience_timeline").select("id,source,occurred_at,label,status,detail", {count: "exact"}).eq("email", email).order("occurred_at", {ascending:false}).order("id").range(page * 25, page * 25 + 24),
+    client.from("admin_crm_contacts").select(`${CONTACT_COLUMNS},source_ids`).eq("email", email).maybeSingle(),
+    client.from("admin_crm_timeline").select("id,source,occurred_at,label,status,detail", {count: "exact"}).eq("email", email).order("occurred_at", {ascending:false}).order("id").range(page * 25, page * 25 + 24),
   ]);
   assertResult(contact); assertResult(timeline); if (!contact.data) throw Error("NOT_FOUND");
   return {contact: contact.data, events: (timeline.data ?? []).map((r: any) => ({...r, label:redactedText(r.label, 500)})), total: timeline.count ?? 0, page, pageSize:25};
@@ -129,7 +131,7 @@ export type DashboardDependencies = {
 const dependencies: DashboardDependencies = {
   guard: requireAdmin, audit:async (...args) => { await rpc("prune_communications_data"); await auditAdmin(...args); }, readPage:readDashboardPage, coverage:communicationCoverage,
   message:communicationDetail, contact:audienceDetail,
-  totals: async () => { const result = await (await database()).from("admin_audience_totals").select("dimension,segment,total"); assertResult(result); return result.data ?? []; },
+  totals: async () => { const result = await (await database()).from("admin_crm_totals").select("dimension,label,total"); assertResult(result); return (result.data ?? []).map((r:any)=>({...r,segment:r.label})); },
   canExport: id => optionalEnv("ADMIN_PII_EXPORT_IDS").split(",").map(v => v.trim()).includes(id),
 };
 

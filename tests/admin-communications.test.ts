@@ -53,7 +53,25 @@ test("message redaction handles decoded entities and credentials split across ma
 test("private searches validate filters and exports neutralise spreadsheet formulas",()=>{
   for(const query of ["page=-1","page=1.5","pageSize=10000","q=x),email.not.is.null","q=%25","state=unknown","source=unknown","direction=unknown","from=bad"]){assert.throws(()=>dashboardQuery(new URLSearchParams(query)));}
   assert.equal(dashboardQuery(new URLSearchParams("q=Prueba&state=bounced&page=2")).page,2);
+  assert.equal(dashboardQuery(new URLSearchParams("segment=cliente_recurrente&product=pack"),true).segment,"cliente_recurrente");
+  assert.equal(dashboardQuery(new URLSearchParams("segment=cliente_recurrente&product=pack"),true).product,"pack");
+  assert.throws(()=>dashboardQuery(new URLSearchParams("segment=admin"),true));
+  assert.throws(()=>dashboardQuery(new URLSearchParams("product=all"),true));
   for(const value of ["=HYPERLINK(1)","+cmd","-cmd","@SUM(1)"," =cmd"]){assert.match(csvCell(value),/^"'/);}
+});
+
+test("business brain CRM unifies product interest, customer lifecycle, calendar payments and source provenance",()=>{
+  const sql=readFileSync(new URL("../supabase/migrations/071_business_brain_crm.sql",import.meta.url),"utf8");
+  for(const name of ["calendar_orders","admin_crm_contacts","admin_crm_timeline","admin_crm_totals"])assert.match(sql,new RegExp(`public\\.${name}`));
+  for(const field of ["shirt_order_count","calendar_order_count","lifetime_value","product_interest","last_interaction_at","commercial_segment"])assert.match(sql,new RegExp(`as ${field}`));
+  assert.match(sql,/l\.source,l\.id::text/);assert.match(sql,/revoke all on public\.admin_crm_contacts from public,anon,authenticated/);
+  const webhook=readFileSync(new URL("../src/pages/api/stripe-webhook.ts",import.meta.url),"utf8");
+  assert.match(webhook,/from\("calendar_orders"\)\.upsert/);
+  const calendar=readFileSync(new URL("../src/pages/api/calendar-checkout.ts",import.meta.url),"utf8");
+  assert.match(calendar,/marketing_accepted_at:marketingConsent\?now:null/);
+  assert.match(calendar,/marketingConsent\?EMAIL_MARKETING_COPY_VERSION:null/);
+  const admin=readFileSync(new URL("../src/components/admin/Communications.tsx",import.meta.url),"utf8");
+  assert.match(admin,/Cerebro comercial/);assert.match(admin,/Interés por producto/);assert.match(admin,/Tipo de cliente/);
 });
 
 function context(query=""):APIContext{return {url:new URL(`https://imperioes.com/api/admin/communications?${query}`),request:new Request("https://imperioes.com/api/admin/communications"),cookies:{}} as APIContext;}
@@ -100,6 +118,18 @@ test("inbound quick search includes the customer's sender address, while audienc
   await readDashboardPage(new URLSearchParams("q=customer@example.test"),true,db);
   assert.match(searches[1], /name\.ilike\.%customer@example\.test%/);
   assert.doesNotMatch(searches[1], /sender|subject|customer_name/);
+});
+
+test("CRM audience reads the unified commercial view and filters lifecycle and product interests server-side",async()=>{
+  const calls:unknown[][]=[];const q:any={};
+  for(const method of ["select","eq","contains","not","gte","lt","order","range"])q[method]=(...args:unknown[])=>{calls.push([method,...args]);return q;};
+  q.or=()=>q;q.then=(resolve:any)=>Promise.resolve({data:[],count:0,error:null}).then(resolve);
+  const db={from:(...args:unknown[])=>{calls.push(["from",...args]);return q;}} as any;
+  await readDashboardPage(new URLSearchParams("segment=cliente_recurrente&product=pack&from=2026-12-01"),true,db);
+  assert.ok(calls.some(c=>c[0]==="from"&&c[1]==="admin_crm_contacts"));
+  assert.ok(calls.some(c=>c[0]==="eq"&&c[1]==="commercial_segment"&&c[2]==="cliente_recurrente"));
+  assert.ok(calls.some(c=>c[0]==="contains"&&c[1]==="product_interest"&&JSON.stringify(c[2])==='["pack"]'));
+  assert.ok(calls.some(c=>c[0]==="gte"&&c[1]==="last_interaction_at"));
 });
 
 const config:MailboxConfiguration={id:"00000000-0000-4000-8000-000000000001",mailbox:"INBOX",enabled:true,authorised_at:"2026-11-01",authorised_by:"00000000-0000-4000-8000-000000000002",import_since:"2026-10-01",retention_days:90};

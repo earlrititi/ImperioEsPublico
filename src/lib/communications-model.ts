@@ -89,13 +89,16 @@ export function dashboardQuery(params: URLSearchParams, audience = false) {
   const page = Number(params.get("page") ?? 0), pageSize = Number(params.get("pageSize") ?? 25);
   if (!Number.isInteger(page) || page < 0 || page > 10_000 || ![10, 25, 50].includes(pageSize)) throw Error("INVALID_INPUT");
   const state = bounded("state", 40), source = bounded("source", 50), type = bounded("type", 30);
+  const segment = bounded("segment", 40), product = bounded("product", 30);
+  if (audience && segment && !["cliente_recurrente","cliente","checkout_o_reserva","lead_producto","lead_general","suscriptor","contacto_comunidad"].includes(segment)) throw Error("INVALID_INPUT");
+  if (audience && product && !["camiseta","calendario","pack","suscripcion"].includes(product)) throw Error("INVALID_INPUT");
   if (state && !(audience ? AUDIENCE_STATES : COMMUNICATION_STATES).includes(state as never)) throw Error("INVALID_INPUT");
   if (!audience && source && !COMMUNICATION_SOURCES.includes(source as never)) throw Error("INVALID_INPUT");
   if (type && !["transaccional", "marketing", "soporte", "contacto"].includes(type)) throw Error("INVALID_INPUT");
   const date = (name: string) => { const value = bounded(name, 10); if (value && (!/^\d{4}-\d{2}-\d{2}$/.test(value) || !Number.isFinite(Date.parse(value)))) throw Error("INVALID_INPUT"); return value; };
   const direction = bounded("direction", 10);
   if (direction && !["outbound", "inbound"].includes(direction)) throw Error("INVALID_INPUT");
-  return { page, pageSize, q: bounded("q"), state, source, type, direction, replies: params.get("replies") === "1", from: date("from"), to: date("to"), sender: bounded("sender"), provider: bounded("provider", 40), flow: bounded("flow", 80), order: bounded("order", 80), stage: bounded("stage", 80), sort: params.get("sort") === "oldest" ? "oldest" : "newest" };
+  return { page, pageSize, q: bounded("q"), state, source, type, segment, product, direction, replies: params.get("replies") === "1", from: date("from"), to: date("to"), sender: bounded("sender"), provider: bounded("provider", 40), flow: bounded("flow", 80), order: bounded("order", 80), stage: bounded("stage", 80), sort: params.get("sort") === "oldest" ? "oldest" : "newest" };
 }
 
 export function csvCell(value: unknown) {

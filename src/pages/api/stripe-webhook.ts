@@ -245,15 +245,37 @@ export const POST: APIRoute = async ({ request }) => {
   try {
     const centralSubscriptionMail = await stripeCustomerMailActiveForEvent(event, stripe);
     switch (event.type) {
+      case "checkout.session.expired": {
+        const session = event.data.object as Stripe.Checkout.Session;
+        if (session.metadata?.product === "calendario-2027") {
+          const db = await database();
+          const expired = await db.from("calendar_orders").update({ status: "expired" })
+            .eq("stripe_checkout_session_id", session.id).eq("status", "pending");
+          if (expired.error) throw new Error("CALENDAR_CHECKOUT_EXPIRY_PERSIST_FAILED");
+        }
+        break;
+      }
       case "checkout.session.async_payment_succeeded":
       case "checkout.session.completed": {
         const session = event.data.object as Stripe.Checkout.Session;
         if (session.metadata?.product === "calendario-2027") {
           const current = await stripe.checkout.sessions.retrieve(session.id);
           if (current.payment_status === "paid" && current.amount_total === 1990 && current.currency === "eur") {
-            const { resend } = await import("../../lib/resend");
             const email = current.customer_details?.email ?? current.customer_email;
             if (!email) throw new Error("CALENDAR_EMAIL_MISSING");
+            const db = await database();
+            const persisted = await db.from("calendar_orders").upsert({
+              stripe_checkout_session_id: current.id,
+              stripe_payment_intent_id: getObjectId(current.payment_intent),
+              customer_email: email.trim().toLowerCase(),
+              total: current.amount_total,
+              currency: current.currency,
+              status: "paid",
+              marketing_consent: current.metadata?.marketing_consent === "true",
+              paid_at: new Date(current.created * 1000).toISOString(),
+            }, { onConflict: "stripe_checkout_session_id" });
+            if (persisted.error) throw new Error("CALENDAR_ORDER_PERSIST_FAILED");
+            const { resend } = await import("../../lib/resend");
             const reference = current.id;
             const from = "Imperio Español <contacto@imperioes.com>";
             const customer = await resend.emails.send({from,to:email,subject:"Pedido confirmado - Calendario Imperial 2027",text:`Gracias por tu compra. Pago confirmado: 19,90 €. Referencia: ${reference}. Envío estimado durante la primera quincena de enero. Contacto: contacto@imperioes.com.`},{idempotencyKey:`calendar-customer-${reference}`});

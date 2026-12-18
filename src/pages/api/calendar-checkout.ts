@@ -19,11 +19,23 @@ export const POST: APIRoute = async ({request}) => {
  try {
  if (!await consumeRateLimit({request,endpoint:'calendar_checkout',limit:10,windowSeconds:900})) return Response.json({error:'Demasiadas solicitudes'},{status:429});
  const session = await stripe.checkout.sessions.create({mode:'payment',locale:'es',customer_email:email,payment_method_types:['card'],shipping_address_collection:{allowed_countries:['ES']},line_items:[{price_data:{currency:'eur',unit_amount:1990,product_data:{name:'Calendario Imperial 2027'}},quantity:1}],metadata:{product:'calendario-2027',terms_accepted:'true',privacy_version:LEGAL_DOCUMENT_VERSIONS.privacy,marketing_consent:marketingConsent?'true':'false'},payment_intent_data:{metadata:{product:'calendario-2027',marketing_consent:marketingConsent?'true':'false'}},expires_at:Math.min(Math.floor(deadline/1000),Math.floor(Date.now()/1000)+3600),success_url:site+'/calendario-confirmacion?session_id={CHECKOUT_SESSION_ID}',cancel_url:site+'/calendario?reservar=1'});
- if(marketingConsent){
-   const now=new Date().toISOString();
-   const saved=await supabaseAdmin.from('marketing_leads').upsert({name:'Calendario 2027',email,source:'calendario',privacy_version:LEGAL_DOCUMENT_VERSIONS.privacy,privacy_accepted_at:now,marketing_version:EMAIL_MARKETING_COPY_VERSION,marketing_accepted_at:now},{onConflict:'email,source'});
-   if(saved.error)console.error('Calendar marketing consent persistence failed',saved.error.message);
-   else {const {requestMarketingVerification}=await import('../../lib/marketing-contacts');await requestMarketingVerification({email,name:'Calendario 2027',source:'calendario',contextId:session.id}).catch(()=>console.error('Calendar marketing verification pending'));}
+ const checkoutSaved=await supabaseAdmin.from('calendar_orders').upsert({stripe_checkout_session_id:session.id,customer_email:email,total:1990,currency:'eur',status:'pending',marketing_consent:marketingConsent},{onConflict:'stripe_checkout_session_id'});
+ if(checkoutSaved.error)throw new Error('CALENDAR_CHECKOUT_TRACKING_FAILED');
+ const now=new Date().toISOString();
+ const prior=await supabaseAdmin.from('marketing_leads').select('id,marketing_accepted_at').eq('email',email).eq('source','calendario').maybeSingle();
+ if(prior.error)throw new Error('CALENDAR_LEAD_LOOKUP_FAILED');
+ if(!prior.data){
+   const inserted=await supabaseAdmin.from('marketing_leads').insert({name:'Calendario 2027',email,source:'calendario',privacy_version:LEGAL_DOCUMENT_VERSIONS.privacy,privacy_accepted_at:now,marketing_version:marketingConsent?EMAIL_MARKETING_COPY_VERSION:null,marketing_accepted_at:marketingConsent?now:null});
+   if(inserted.error&&inserted.error.code!=='23505')throw new Error('CALENDAR_LEAD_SAVE_FAILED');
+ }
+ let newMarketingConsent=marketingConsent&&!prior.data?.marketing_accepted_at;
+ if(newMarketingConsent&&prior.data){
+   const updated=await supabaseAdmin.from('marketing_leads').update({marketing_version:EMAIL_MARKETING_COPY_VERSION,marketing_accepted_at:now,privacy_version:LEGAL_DOCUMENT_VERSIONS.privacy,privacy_accepted_at:now}).eq('id',prior.data.id).is('marketing_accepted_at',null);
+   if(updated.error)throw new Error('CALENDAR_MARKETING_CONSENT_SAVE_FAILED');
+ }
+ if(newMarketingConsent){
+   const {requestMarketingVerification}=await import('../../lib/marketing-contacts');
+   await requestMarketingVerification({email,name:'Calendario 2027',source:'calendario',contextId:session.id}).catch(()=>console.error('Calendar marketing verification pending'));
  }
  return Response.json({url:session.url});
  } catch(error) {console.error('Calendar checkout failed',error);return Response.json({error:'No se pudo abrir el pago. Intentalo de nuevo.'},{status:503});}

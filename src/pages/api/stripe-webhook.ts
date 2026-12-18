@@ -291,8 +291,6 @@ export const POST: APIRoute = async ({ request }) => {
             shipping_address: shippingAddress,
             total: current.amount_total,
             currency: current.currency,
-            status: "PAID",
-            refunded_amount: 0,
             paid_at: new Date(event.created * 1000).toISOString(),
             updated_at: new Date().toISOString(),
           }, { onConflict: "stripe_checkout_session_id" });
@@ -426,6 +424,10 @@ export const POST: APIRoute = async ({ request }) => {
               .eq("id", calendarOrder.id);
             if (calendarRefundError) throw new Error("CALENDAR_REFUND_UPDATE_FAILED");
           } else {
+            const { data: shirtOrder, error: shirtLookupError } = await supabaseAdmin
+              .from("commerce_orders").select("id").eq("stripe_payment_intent_id",intent).maybeSingle();
+            if (shirtLookupError) throw new Error("COMMERCE_REFUND_LOOKUP_FAILED");
+            if (!shirtOrder) throw new Error("REFUND_ORDER_NOT_READY");
             await rpc('record_commerce_refund',{p_intent:intent,p_refunded:current.amount_refunded});
           }
         }

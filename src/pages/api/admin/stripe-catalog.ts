@@ -9,8 +9,10 @@ export const GET: APIRoute = async context => {
     const products: Array<Record<string, unknown>> = [];
     let productCursor: string | undefined;
     let productsTruncated = false;
-    for (let page = 0; page < 100; page++) {
-      const result = await stripe.products.list({ limit: 100, ...(productCursor ? { starting_after: productCursor } : {}) });
+    for (const active of [true, false]) {
+      let productCursor: string | undefined;
+      for (let page = 0; page < 100; page++) {
+      const result = await stripe.products.list({ active, limit: 100, ...(productCursor ? { starting_after: productCursor } : {}) });
       products.push(...result.data.map(p => ({
         id:p.id, name:p.name, description:p.description, active:p.active, images:p.images,
         metadata:p.metadata, created:p.created, updated:p.updated,
@@ -19,6 +21,7 @@ export const GET: APIRoute = async context => {
       if (!result.has_more || !result.data.length) break;
       productCursor = result.data[result.data.length - 1].id;
       if (page === 99) productsTruncated = true;
+    }
     }
     const pricesByProduct = new Map<string, Array<Record<string, unknown>>>();
     let pricesTruncated = false;

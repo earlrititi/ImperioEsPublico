@@ -38,6 +38,7 @@ globalThis.fetch=async(input,init)=>{
   const body=["GET","HEAD"].includes(m)?null:await req.json();
   if(u.pathname==="/auth/v1/user")return json(admin);
   if(u.pathname==="/rest/v1/rpc/consume_rate_limit")return json(true);
+  if(u.pathname==="/rest/v1/stripe_customer_mail_runtime")return json({enabled:false,starts_at:null,livemode:false});
   if(u.pathname==="/rest/v1/calendar_orders"){
     if(m==="POST"){
       const prior=[...calendarOrders.values()].find(o=>o.stripe_checkout_session_id===body.stripe_checkout_session_id);

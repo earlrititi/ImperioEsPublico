@@ -412,7 +412,22 @@ export const POST: APIRoute = async ({ request }) => {
         const snapshot = event.data.object as Stripe.Charge;
         const current = await stripe.charges.retrieve(snapshot.id);
         const intent = getObjectId(current.payment_intent);
-        if (intent) await rpc('record_commerce_refund',{p_intent:intent,p_refunded:current.amount_refunded});
+        if (intent) {
+          await rpc('record_commerce_refund',{p_intent:intent,p_refunded:current.amount_refunded});
+          const { supabaseAdmin } = await import("../../lib/supabase/admin");
+          const { data: calendarOrder, error: calendarLookupError } = await supabaseAdmin
+            .from("calendar_orders").select("id,total").eq("stripe_payment_intent_id",intent).maybeSingle();
+          if (calendarLookupError) throw new Error("CALENDAR_REFUND_LOOKUP_FAILED");
+          if (calendarOrder) {
+            const refunded = Math.min(current.amount_refunded, calendarOrder.total);
+            const { error: calendarRefundError } = await supabaseAdmin.from("calendar_orders")
+              .update({ refunded_amount: refunded,
+                status: refunded >= calendarOrder.total ? "REFUNDED" : "PARTIALLY_REFUNDED",
+                updated_at: new Date().toISOString() })
+              .eq("id", calendarOrder.id);
+            if (calendarRefundError) throw new Error("CALENDAR_REFUND_UPDATE_FAILED");
+          }
+        }
         break;
       }
 

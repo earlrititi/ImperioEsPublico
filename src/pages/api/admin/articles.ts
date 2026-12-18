@@ -2,7 +2,7 @@ import type { APIRoute } from "astro";
 import { ARTICLES_ITEMS } from "../../../config/home";
 import { database,failure,limited,privateJson,requestBody,requireAdmin,rpc } from "../../../lib/reservations";
 import { articleDraftPreview,validateArticleDraft } from "../../../lib/admin-article-content";
-import { articlePublicationIssues } from "../../../lib/admin-article-editor";
+import { articlePublicationIssues, articleSlug } from "../../../lib/admin-article-editor";
 import { articleIsPublic,articleLibrary,type ManagedArticle } from "../../../lib/admin-article-library";
 import { readAll } from "../../../lib/admin-data";
 import { UUID } from "../../../lib/reservation-validation";
@@ -77,7 +77,7 @@ export const POST: APIRoute=async context=>{
       const result=await response.json();
       const generated=JSON.parse(result.choices[0].message.content);
       const title=String(generated.title??"");
-      const slug=title.normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,150).replace(/-$/,"");
+      const slug=articleSlug(title);
       const draft=validateArticleDraft({title,slug,lead:generated.lead,category:generated.category,author:"Adri",imageSrc:"",imageAlt:"",imageCaption:"",publishedAt:new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Madrid",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date()),seoTitle:generated.seoTitle,description:generated.description,body:generated.body});
       return privateJson({draft});
     }

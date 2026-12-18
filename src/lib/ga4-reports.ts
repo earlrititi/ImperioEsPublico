@@ -31,7 +31,8 @@ export function ga4Requests(days: number) {
     report(["sessionSourceMedium", "sessionCampaignName"], ["sessions", "activeUsers", "ecommercePurchases", "purchaseRevenue", "purchaserRate"]),
     report(["deviceCategory"], ["sessions", "activeUsers", "ecommercePurchases", "purchaseRevenue", "purchaserRate"]),
     report(["pagePath", "pageTitle"], ["screenPageViews", "activeUsers"]),
-    report(["eventName"], ["eventCount", "totalUsers"]),\n    report(["country", "city"], ["sessions", "activeUsers", "ecommercePurchases", "purchaseRevenue"])];
+    report(["eventName"], ["eventCount", "totalUsers"]),
+    report(["country", "city"], ["sessions", "activeUsers", "ecommercePurchases", "purchaseRevenue"])];
 }
 const empty = (status: Ga4Summary["status"]): Ga4Summary => ({ status, measuredOnly: true, totals: [], traffic: [], devices: [], pages: [], events: [], geography: [], truncated: false, thresholded: false });
 export function decodeGa4Reports(value: unknown): Ga4Summary {

@@ -33,6 +33,10 @@ export const GET: APIRoute = async (context) => {
       ? await calendarQuery.order("created_at", { ascending: false }).order("id", { ascending: false })
         .range(calendarPage * 20, calendarPage * 20 + 19)
       : await calendarQuery;
+    const calendarPaidOrders = view === "orders"
+      ? await db.from("calendar_orders").select("*", { count: "exact" })
+        .order("paid_at", { ascending: false }).range(page * 20, page * 20 + 19)
+      : { data: [], count: 0, error: null };
     const inventory = await db
       .from("product_variants")
       .select(
@@ -54,7 +58,7 @@ export const GET: APIRoute = async (context) => {
     const waiting = await db.from("reservations").select("id", { count: "exact", head: true }).eq("status", "WAITLIST");
     const expired = await db.from("reservations").select("id", { count: "exact", head: true }).eq("status", "EXPIRED");
     const stats = await rpc("commerce_summary");
-    if (inventory.error || list.error || waiting.error || expired.error) throw new Error("DATABASE_UNAVAILABLE");
+    if (inventory.error || list.error || waiting.error || expired.error || calendarPaidOrders.error) throw new Error("DATABASE_UNAVAILABLE");
     // Supabase's select parser cannot infer the two conditional projections.
     // Both tables have UUID primary keys; validate that boundary before scoping audit reads.
     let rows = (list.data ?? []) as unknown as Array<Record<string, unknown> & { id: string }>;
@@ -100,6 +104,8 @@ export const GET: APIRoute = async (context) => {
         count: calendar.count ?? 0,
         page: calendarPage,
       },
+      calendarPaidOrders: calendarPaidOrders.data ?? [],
+      calendarPaidOrdersCount: calendarPaidOrders.count ?? 0,
       campaign: await readCampaign(),
       waiting: waiting.count,
       expired: expired.count,

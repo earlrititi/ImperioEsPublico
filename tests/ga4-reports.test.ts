@@ -4,7 +4,8 @@ import { ga4Requests, decodeGa4Reports, ga4Summary, automationRevenue } from "..
 
 test("GA4 reports have fixed dimensions, bounded rows and complete days", () => {
   const requests = ga4Requests(30);
-  assert.equal(requests.length, 6);\n  assert.deepEqual(requests[5].dimensions.map(d => d.name), ["country", "city"]);\n  assert.deepEqual(requests[5].metrics.map(m => m.name), ["sessions", "activeUsers", "ecommercePurchases", "purchaseRevenue"]);
+  assert.equal(requests.length, 6);
+  assert.deepEqual(requests[5].dimensions.map(d => d.name), ["country", "city"]);\n  assert.deepEqual(requests[5].metrics.map(m => m.name), ["sessions", "activeUsers", "ecommercePurchases", "purchaseRevenue"]);
   assert.equal(requests[0].dateRanges[0].endDate, "yesterday");
   for (const request of requests.slice(0, 3)) {
     assert.ok(request.metrics.some(metric => metric.name === "purchaseRevenue"));

@@ -258,12 +258,13 @@ export const POST: APIRoute = async ({ request }) => {
             const paymentIntentId = getObjectId(current.payment_intent);
             if (!paymentIntentId) throw new Error("CALENDAR_PAYMENT_INTENT_MISSING");
             const customerDetails = current.customer_details;
-            const shippingAddress = customerDetails?.address;
+            const shippingDetails = current.shipping_details;
+            const shippingAddress = shippingDetails?.address ?? customerDetails?.address;
             const recorded = await (await database()).from("calendar_orders").upsert({
               stripe_checkout_session_id: reference,
               stripe_payment_intent_id: paymentIntentId,
               customer_email: email.toLowerCase(),
-              customer_name: customerDetails?.name ?? "",
+              customer_name: shippingDetails?.name ?? customerDetails?.name ?? "",
               shipping_address: shippingAddress ?? {},
               total: current.amount_total,
               currency: current.currency,

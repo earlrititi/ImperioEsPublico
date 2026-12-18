@@ -239,10 +239,25 @@ export default function CommerceAdmin() {
         </table>
       </div>
       </details>
-      {view === "orders" && data && <CalendarReservations
-        reservations={data.calendarReservations}
-        onPage={setCalendarPage}
-      />}
+      {view === "orders" && data && <>
+        <section class="commerce-table-wrap" aria-label="Pedidos de calendario">
+          <h3>Pedidos del Calendario Imperial 2027</h3>
+          <table>
+            <thead><tr><th>Referencia Stripe</th><th>Cliente</th><th>Dirección de envío</th><th>Total</th><th>Reembolso</th><th>Estado</th><th>Fecha de pago</th></tr></thead>
+            <tbody>{(data.calendarOrders ?? []).map((order: any) => <tr key={order.id}>
+              <td><span class="commerce-reference">{order.stripe_checkout_session_id}</span></td>
+              <td>{order.customer_name || "—"}<small>{order.customer_email}</small></td>
+              <td>{order.shipping_address?.line1 ? <AddressSummary address={order.shipping_address} /> : "No disponible"}</td>
+              <td>{formatMoney(order.total)}</td>
+              <td>{formatMoney(order.refunded_amount ?? 0)}</td>
+              <td>{order.status === "PAID" ? "Pagado" : order.status === "REFUNDED" ? "Reembolsado" : "Reembolso parcial"}</td>
+              <td>{order.paid_at ? new Date(order.paid_at).toLocaleString("es-ES", { timeZone: "Europe/Madrid" }) : "—"}</td>
+            </tr>)}</tbody>
+          </table>
+          {(data.calendarOrders ?? []).length === 0 && <p>No hay pedidos de calendario registrados.</p>}
+        </section>
+        <CalendarReservations reservations={data.calendarReservations} onPage={setCalendarPage} />
+      </>}
       <div class="commerce-table-wrap commerce-reservations-table" role="region" aria-label="Listado de reservas y pedidos" tabIndex={0}>
         <table>
           <caption>{view === "orders" ? "Pedidos de camisetas" : view === "waitlist" ? "Lista de espera" : "Reservas"}</caption>

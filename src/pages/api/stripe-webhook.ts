@@ -256,9 +256,9 @@ export const POST: APIRoute = async ({ request }) => {
             if (!email) throw new Error("CALENDAR_EMAIL_MISSING");
             const reference = current.id;
             const from = "Imperio Español <contacto@imperioes.com>";
-            const customer = await resend.emails.send({from,to:email,subject:"Pedido confirmado ? Calendario Imperial 2027",text:`Gracias por tu compra. Pago confirmado: 19,90 €. Referencia: ${reference}. Env?o estimado durante la primera quincena de enero. Contacto: contacto@imperioes.com.`},{idempotencyKey:`calendar-customer-${reference}`});
+            const customer = await resend.emails.send({from,to:email,subject:"Pedido confirmado - Calendario Imperial 2027",text:`Gracias por tu compra. Pago confirmado: 19,90 €. Referencia: ${reference}. Envío estimado durante la primera quincena de enero. Contacto: contacto@imperioes.com.`},{idempotencyKey:`calendar-customer-${reference}`});
             if (customer.error) throw new Error("CALENDAR_CUSTOMER_MAIL_FAILED");
-            const admin = await resend.emails.send({from,to:[ADMIN_NOTIFICATION_EMAIL,"imperio_e@hotmail.com"],subject:"Calendario 2027 ? Pago confirmado",text:`Pedido: ${reference}\nCorreo: ${email}\nImporte: 19,90 €\nConsulta la dirección de envío en Stripe.`},{idempotencyKey:`calendar-admin-${reference}`});
+            const admin = await resend.emails.send({from,to:[ADMIN_NOTIFICATION_EMAIL,"imperio_e@hotmail.com"],subject:"Calendario 2027 - Pago confirmado",text:`Pedido: ${reference}\nCorreo: ${email}\nImporte: 19,90 €\nConsulta la dirección de envío en Stripe.`},{idempotencyKey:`calendar-admin-${reference}`});
             if (admin.error) throw new Error("CALENDAR_ADMIN_MAIL_FAILED");
           }
           break;

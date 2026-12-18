@@ -27,6 +27,26 @@ test("newsletter funnel is consent-gated, bounded and excludes personal URLs",()
   assert.ok(NEWSLETTER_SEGMENTS.includes("community"));assert.ok(NEWSLETTER_SEGMENTS.includes("newsletter"));
 });
 
+test("shirt and pack keep marketing opt-in separate from mandatory purchase terms",()=>{
+  const form=readFileSync("src/components/commerce/ReservationForm.tsx","utf8");
+  assert.match(form,/checked=\{accepted\} required/);
+  assert.match(form,/checked=\{marketing\} disabled=\{detailsDisabled\}/);
+  assert.match(form,/marketing,/);
+  assert.match(readFileSync("src/pages/api/reservations/index.ts","utf8"),/p_marketing: parsed\.marketing/);
+});
+
+test("calendar hosted Stripe checkout requires purchase terms and records only explicit marketing opt-in",()=>{
+  const page=readFileSync("src/pages/calendario.astro","utf8");
+  const api=readFileSync("src/pages/api/calendar-checkout.ts","utf8");
+  assert.match(page,/id="ical-terms-accepted" type="checkbox" required/);
+  assert.match(page,/id="ical-marketing-consent" type="checkbox"/);
+  assert.match(page,/marketingConsent: marketingInput\.checked/);
+  assert.match(api,/body\?\.acceptedTerms !== true/);
+  assert.match(api,/body\?\.marketingConsent === true/);
+  assert.match(api,/marketing_accepted_at:now/);
+  assert.match(api,/requestMarketingVerification/);
+});
+
 test("newsletter footer text remains readable on its dark background",()=>{
   const footer=readFileSync("src/components/Footer.jsx","utf8");
   assert.match(footer,/\.footer-newsletter p\{color:inherit;/);

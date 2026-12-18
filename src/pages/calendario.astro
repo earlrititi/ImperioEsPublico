@@ -86,15 +86,20 @@ import { withBase } from "../utils/basePath";
             inputmode="email"
             placeholder="tu@correo.com"
           />
+          <label class="ical-modal-consent">
+            <input id="ical-terms-accepted" type="checkbox" required />
+            <span>Acepto las <a href={withBase("/legal/terminos")} target="_blank" rel="noreferrer">condiciones de compra</a> y he leído la <a href={withBase("/legal/privacidad")} target="_blank" rel="noreferrer">política de privacidad</a>.</span>
+          </label>
+          <label class="ical-modal-consent">
+            <input id="ical-marketing-consent" type="checkbox" />
+            <span>Quiero recibir historias, novedades, lanzamientos y ofertas de Imperio Español por email. Opcional; puedes darte de baja cuando quieras.</span>
+          </label>
           <button class="ical-modal-submit" id="ical-reserve-submit" type="submit">
             RESERVA
           </button>
           <p class="ical-modal-status" id="ical-reserve-status" aria-live="polite"></p>
         </form>
 
-        <p class="ical-modal-legal">
-          Al continuar aceptas las <a href={withBase("/legal/terminos")}>condiciones de compra</a> y nuestra <a href={withBase("/legal/privacidad")}>Política de privacidad</a>.
-        </p>
       </div>
     </div>
   </main>
@@ -708,6 +713,9 @@ import { withBase } from "../utils/basePath";
       text-decoration: underline;
       text-underline-offset: 3px;
     }
+    .ical-modal-consent{display:flex;align-items:flex-start;gap:10px;margin:12px 0;color:var(--cal-ink);font-size:13px;line-height:1.5;text-align:left}
+    .ical-modal-consent input{flex:0 0 auto;width:17px;height:17px;margin:2px 0 0;accent-color:var(--cal-gold)}
+    .ical-modal-consent a{color:var(--cal-gold);text-decoration:underline;text-underline-offset:3px}
 
     @media (max-width: 640px) {
       .ical-thumb { width: 48px; height: 36px; }
@@ -738,6 +746,8 @@ import { withBase } from "../utils/basePath";
     var modalClose = document.getElementById("ical-modal-close");
     var reserveForm = document.getElementById("ical-reserve-form");
     var emailInput = document.getElementById("ical-reserve-email");
+    var termsInput = document.getElementById("ical-terms-accepted");
+    var marketingInput = document.getElementById("ical-marketing-consent");
     var submitBtn = document.getElementById("ical-reserve-submit");
     var statusEl = document.getElementById("ical-reserve-status");
 
@@ -793,6 +803,11 @@ import { withBase } from "../utils/basePath";
         emailInput.focus();
         return;
       }
+      if (!termsInput.checked) {
+        setStatus("Debes aceptar las condiciones de compra y leer la política de privacidad.", "error");
+        termsInput.focus();
+        return;
+      }
 
       submitBtn.disabled = true;
       submitBtn.textContent = "Guardando…";
@@ -802,7 +817,7 @@ import { withBase } from "../utils/basePath";
         var res = await fetch("/api/calendar-checkout", {
           method: "POST",
           headers: { "Content-Type": "application/json", "Accept": "application/json" },
-          body: JSON.stringify({ email: email })
+          body: JSON.stringify({ email: email, acceptedTerms: termsInput.checked, marketingConsent: marketingInput.checked })
         });
         var data = await res.json().catch(function () { return {}; });
         if (!res.ok || !data.url) {

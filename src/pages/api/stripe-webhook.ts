@@ -255,6 +255,22 @@ export const POST: APIRoute = async ({ request }) => {
             const email = current.customer_details?.email ?? current.customer_email;
             if (!email) throw new Error("CALENDAR_EMAIL_MISSING");
             const reference = current.id;
+            const paymentIntentId = getObjectId(current.payment_intent);
+            if (!paymentIntentId) throw new Error("CALENDAR_PAYMENT_INTENT_MISSING");
+            const customerDetails = current.customer_details;
+            const shippingAddress = customerDetails?.address;
+            const recorded = await (await database()).from("calendar_orders").upsert({
+              stripe_checkout_session_id: reference,
+              stripe_payment_intent_id: paymentIntentId,
+              customer_email: email.toLowerCase(),
+              customer_name: customerDetails?.name ?? "",
+              shipping_address: shippingAddress ?? {},
+              total: current.amount_total,
+              currency: current.currency,
+              status: "PAID",
+              paid_at: new Date((current.created ?? Math.floor(Date.now() / 1000)) * 1000).toISOString(),
+            }, { onConflict: "stripe_checkout_session_id", ignoreDuplicates: true });
+            if (recorded.error) throw new Error("CALENDAR_ORDER_RECORD_FAILED");
             const from = "Imperio Español <contacto@imperioes.com>";
             const customer = await resend.emails.send({from,to:email,subject:"Pedido confirmado - Calendario Imperial 2027",text:`Gracias por tu compra. Pago confirmado: 19,90 €. Referencia: ${reference}. Envío estimado durante la primera quincena de enero. Contacto: contacto@imperioes.com.`},{idempotencyKey:`calendar-customer-${reference}`});
             if (customer.error) throw new Error("CALENDAR_CUSTOMER_MAIL_FAILED");
@@ -363,7 +379,20 @@ export const POST: APIRoute = async ({ request }) => {
         const snapshot = event.data.object as Stripe.Charge;
         const current = await stripe.charges.retrieve(snapshot.id);
         const intent = getObjectId(current.payment_intent);
-        if (intent) await rpc('record_commerce_refund',{p_intent:intent,p_refunded:current.amount_refunded});
+        if (intent) {
+          const db = await database();
+          const calendar = await db.from("calendar_orders").select("id,total").eq("stripe_payment_intent_id", intent).maybeSingle();
+          if (calendar.error) throw new Error("CALENDAR_REFUND_LOOKUP_FAILED");
+          if (calendar.data) {
+            const updated = await db.from("calendar_orders").update({
+              refunded_amount: current.amount_refunded,
+              status: current.amount_refunded >= calendar.data.total ? "REFUNDED" : "PARTIALLY_REFUNDED",
+            }).eq("id", calendar.data.id);
+            if (updated.error) throw new Error("CALENDAR_REFUND_RECORD_FAILED");
+          } else {
+            await rpc('record_commerce_refund',{p_intent:intent,p_refunded:current.amount_refunded});
+          }
+        }
         break;
       }
 

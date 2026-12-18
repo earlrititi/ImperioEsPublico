@@ -73,11 +73,5 @@
         }
       ]
     }
-  ],
-  "crons": [
-    {
-      "path": "/api/cron/editorial-reminder",
-      "schedule": "0 8 * * 1,5"
-    }
   ]
 }

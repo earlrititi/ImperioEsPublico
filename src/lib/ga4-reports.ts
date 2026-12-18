@@ -27,7 +27,7 @@ export function ga4Requests(days: number) {
     dimensions: dimensions.map(name => ({ name })), metrics: metrics.map(name => ({ name })),
     limit, orderBys: [{ metric: { metricName: metrics[0] }, desc: true }],
   });
-  return [report([], ["activeUsers", "sessions", "screenPageViews", "ecommercePurchases", "purchaseRevenue", "purchaserRate"], 1),
+  return [report([], ["activeUsers", "sessions", "screenPageViews", "ecommercePurchases", "purchaseRevenue", "purchaserRate", "totalUsers", "newUsers"], 1),
     report(["sessionSourceMedium", "sessionCampaignName"], ["sessions", "activeUsers", "ecommercePurchases", "purchaseRevenue", "purchaserRate"]),
     report(["deviceCategory"], ["sessions", "activeUsers", "ecommercePurchases", "purchaseRevenue", "purchaserRate"]),
     report(["pagePath", "pageTitle"], ["screenPageViews", "activeUsers"]),

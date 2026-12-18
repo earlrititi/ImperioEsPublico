@@ -6,7 +6,15 @@ interface Props { title: string }
 Astro.response.headers.set("Cache-Control", "private, no-store");
 Astro.response.headers.set("Referrer-Policy", "no-referrer");
 Astro.response.headers.set("X-Robots-Tag", "noindex, nofollow");
-const links = [["/admin", "Resumen y clientes"], ["/admin/mail", "Mail"], ["/admin/embudo", "Métricas"], ["/admin/interacciones", "Analitica"], ["/admin/suscripciones", "Suscripciones"], ["/admin/comercio", "Pedidos y productos"], ["/admin/catalogo", "Catálogo Stripe"], ["/admin/audiencia","Audiencia"], ["/admin/newsletter","Campañas"], ["/admin/articles","Articulos"], ["/admin/seo","SEO y crecimiento"], ["/admin/configuracion","Configuracion"]];
+const groups = [
+  { label: "Inicio", links: [["/admin","Resumen"]] },
+  { label: "Ventas", links: [["/admin/comercio","Pedidos y stock"],["/admin/catalogo","Productos · Stripe"],["/admin/suscripciones","Suscripciones"]] },
+  { label: "Clientes", links: [["/admin/audiencia","Ficha de clientes"],["/admin/mail","Comunicaciones"]] },
+  { label: "Marketing", links: [["/admin/interacciones","Analítica web"],["/admin/embudo","Embudo y resultados"],["/admin/newsletter","Campañas"],["/admin/articles","Artículos"],["/admin/seo","SEO y crecimiento"]] },
+  { label: "Sistema", links: [["/admin/configuracion","Configuración"]] },
+];
 ---
 <!doctype html><html lang="es"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width"/><meta name="robots" content="noindex,nofollow"/><link rel="icon" type="image/svg+xml" href={BRAND.metadata.favicon}/><title>{Astro.props.title} | {BRAND.shortName}</title></head>
-<body><div class="admin-shell"><aside><a class="admin-brand" href="/admin" aria-label={`${BRAND.name}: administración`}><BrandLogo variant="dark" width={144} /></a><details open><summary>Administracion</summary><nav aria-label="Administracion">{links.map(([href,label]) => <a href={href} aria-current={Astro.url.pathname === href ? "page" : undefined}>{label}</a>)}</nav></details><a href="/cuenta">Mi cuenta</a><form method="post" action="/api/auth/logout"><button type="submit">Cerrar sesion</button></form></aside><main id="main"><slot /></main></div></body></html>
+<body><div class="admin-shell"><aside><a class="admin-brand" href="/admin" aria-label={`${BRAND.name}: administración`}><BrandLogo variant="dark" width={144} /></a><nav aria-label="Administración" class="admin-group-nav">{groups.map(group => <details open={group.links.some(([href]) => Astro.url.pathname === href)}><summary>{group.label}</summary><div class="admin-group-links">{group.links.map(([href,label]) => <a href={href} aria-current={Astro.url.pathname === href ? "page" : undefined}>{label}</a>)}</div></details>)}</nav><a href="/cuenta">Mi cuenta</a><form method="post" action="/api/auth/logout"><button type="submit">Cerrar sesion</button></form></aside><main id="main"><slot /></main></div></body></html>
+
+<style>.admin-group-nav{display:grid;gap:.45rem}.admin-group-nav details{border-bottom:1px solid #ffffff20;padding:.45rem 0}.admin-group-nav summary{cursor:pointer;font-weight:700;letter-spacing:.02em;padding:.35rem .5rem}.admin-group-links{display:grid;gap:.15rem;padding:.25rem 0 .4rem .5rem}.admin-group-links a[aria-current="page"]{border-left:3px solid #b91c1c;font-weight:700}</style>

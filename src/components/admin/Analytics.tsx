@@ -3,7 +3,7 @@ import { useEffect, useState } from "preact/hooks";
 type Interaction = { page: string; target: string; event: string; count: number };
 type Consent = { consent_type: string; decisions: number; accepted: number; rejected: number; withdrawals: number; identities: number };
 type Ga4Row = { dimensions: string[]; metrics: number[] };
-type Summary = { interactions: Interaction[]; consents: Consent[]; daily: { day: string; event: string; count: number }[];hour_of_day:number;views:number;clicks:number;interactions:number}[];
+type Summary = { interactions: Interaction[]; consents: Consent[]; daily: { day: string; event: string; count: number }[];
   ga4?: { status: string; totals: Ga4Row[]; traffic: Ga4Row[]; devices: Ga4Row[]; pages: Ga4Row[]; events: Ga4Row[]; geography: Ga4Row[]; truncated: boolean; thresholded: boolean } };
 const eventLabel: Record<string, string> = { page_view: "Visita", click: "Clic", scroll_50: "Scroll 50%", scroll_90: "Scroll 90%" };
 const consentLabel: Record<string, string> = { cookies_analytics: "Analitica", cookies_marketing: "Marketing", cookies_preferences: "Preferencias" };

@@ -427,10 +427,12 @@ export default function ReservationForm({
                 </a> y he leído la <a href="/legal/privacidad" target="_blank" rel="noreferrer">política de privacidad</a>.
               </span>
             </label>
-            <label class="shirt-checkout__consent">
-              <input type="checkbox" checked={marketing} disabled={detailsDisabled} onChange={(event) => setMarketing(event.currentTarget.checked)} />
-              <span>{EMAIL_MARKETING_CONSENT} Opcional; baja en cualquier momento.</span>
-            </label>
+{!pack && (
+              <label class="shirt-checkout__consent">
+                <input type="checkbox" checked={marketing} disabled={detailsDisabled} onChange={(event) => setMarketing(event.currentTarget.checked)} />
+                <span>{EMAIL_MARKETING_CONSENT} Opcional; baja en cualquier momento.</span>
+              </label>
+            )}
             <button class="shirt-checkout__submit" type="submit"
               disabled={busy || (paymentActions.current !== null && !paymentReady) || (!recoveryUrl && !canStart)}>
               {busy ? "Un momento…" : initialLoading ? "Comprobando disponibilidad…" : action}

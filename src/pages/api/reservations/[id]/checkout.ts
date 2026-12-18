@@ -1,5 +1,5 @@
 import type { APIRoute } from "astro";
-import { SHIRT_FINAL_PRICE_CENTS, SHIRT_PRODUCT_PRICE_CENTS, shirtDeliveryOption } from "../../../../config/commerce";
+import { SHIRT_FINAL_PRICE_CENTS, SHIRT_PRODUCT_PRICE_CENTS, PACK_IMPERIAL_PRICE_CENTS, packImperialActive, shirtDeliveryOption } from "../../../../config/commerce";
 import { LEGAL_DOCUMENT_VERSIONS } from "../../../../config/legal";
 import { getRequiredEnv } from "../../../../lib/env";
 import { isMainlandAddress } from "../../../../lib/reservation-validation";
@@ -41,18 +41,23 @@ export const POST: APIRoute = async (context) => {
       context.params.id ?? "",
       body.token,
     );
+    const pack = r.pack_imperial === true;
+    const snapshotPrice = pack ? PACK_IMPERIAL_PRICE_CENTS : SHIRT_FINAL_PRICE_CENTS;
+    if (pack && (!packImperialActive() || !requestedDelivery || r.total_quantity !== 1)) throw new Error("INVALID_INPUT");
     if (
       r.reservation_items.some(
-        (i: any) => i.unit_price_snapshot !== SHIRT_FINAL_PRICE_CENTS,
+        (i: any) => i.unit_price_snapshot !== snapshotPrice,
       ) ||
       r.total_price_snapshot !==
         r.reservation_items.reduce(
-          (n: number, i: any) => n + i.quantity * SHIRT_FINAL_PRICE_CENTS,
+          (n: number, i: any) => n + i.quantity * snapshotPrice,
           0,
         )
     )
       throw new Error("PRICE_CONFIGURATION_REQUIRED");
     const { stripe, price, tax } = await shirtPaymentConfiguration();
+    const packPrice = pack ? await stripe.prices.retrieve(getRequiredEnv("STRIPE_PRICE_PACK_IMPERIAL")) : null;
+    if (packPrice && (!packPrice.active || packPrice.livemode !== price.livemode || packPrice.currency !== "eur" || packPrice.unit_amount !== PACK_IMPERIAL_PRICE_CENTS || packPrice.type !== "one_time" || packPrice.tax_behavior !== "inclusive")) throw new Error("PRICE_CONFIGURATION_REQUIRED");
     const customer = body.customer ?? { name: r.customer_name, email: r.customer_email };
     if (typeof customer.name !== "string" || customer.name.trim().length < 2 || customer.name.length > 150 ||
       typeof customer.email !== "string" || customer.email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email.trim()))
@@ -76,7 +81,7 @@ export const POST: APIRoute = async (context) => {
     if ((a.shipping_method && !delivery) || (requestedDelivery && delivery?.id !== requestedDelivery.id) ||
       (delivery && a.shipping_amount !== delivery.amount)) throw new Error("PAYMENT_SHIPPING_LOCKED");
     const subtotal = delivery
-      ? SHIRT_PRODUCT_PRICE_CENTS * r.total_quantity + delivery.amount
+      ? (pack ? PACK_IMPERIAL_PRICE_CENTS : SHIRT_PRODUCT_PRICE_CENTS) * r.total_quantity + delivery.amount
       : r.total_price_snapshot;
     const elements = body.paymentUi === "elements" && Boolean(shirtCheckoutPublishableKey());
     const site = getRequiredEnv("PUBLIC_SITE_URL").replace(/\/$/, "");
@@ -87,12 +92,13 @@ export const POST: APIRoute = async (context) => {
       product_sku: r.reservation_items.map((i: any) => i.sku).join(","),
       size: r.reservation_items.map((i: any) => i.size).join(","),
       quantity: String(r.total_quantity),
+      ...(pack ? { pack_imperial: "2027" } : {}),
       ...(delivery ? { shirt_delivery: delivery.id } : {}),
     };
     const user = await getUser(context);
-    const promotion = a.stripe_session_id || !ownsShirtDiscount(user,r.customer_email,customer.email)
+    const promotion = pack || a.stripe_session_id || !ownsShirtDiscount(user,r.customer_email,customer.email)
       ? null : await findActiveTshirtPromotion(user!.email!.trim().toLowerCase());
-    const bfEligible = blackFridayEligible(a.created_at, delivery?.id);
+    const bfEligible = !pack && blackFridayEligible(a.created_at, delivery?.id);
     // Existing subscriber benefits (15% or 20%) are greater than EUR 4 per shirt. Never stack.
     const bfCoupon = !a.stripe_session_id && !promotion && bfEligible
       ? await blackFridayCoupon(stripe, typeof price.product === "string" ? price.product : price.product.id, r.total_quantity, price.livemode)
@@ -106,7 +112,7 @@ export const POST: APIRoute = async (context) => {
             payment_method_types: ["card"],
             customer_creation: "if_required",
             customer_email: customer.email.trim().toLowerCase(),
-            line_items: shirtCheckoutLines(price.id,tax.id,r.reservation_items,delivery?.id),
+            line_items: shirtCheckoutLines(packPrice?.id ?? price.id,tax.id,r.reservation_items,delivery?.id),
             automatic_tax: { enabled: false },
             adaptive_pricing: { enabled: false },
             discounts: promotion ? [{ promotion_code: promotion.promotionCodeId }] : bfCoupon ? [{ coupon: bfCoupon }] : undefined,
@@ -114,14 +120,14 @@ export const POST: APIRoute = async (context) => {
             payment_intent_data: {
               metadata: { ...metadata, ...(bfCoupon ? { campaign: BLACK_FRIDAY_CAMPAIGN, discount_kind: "black_friday" } : {}) },
             },
-            expires_at: Math.floor(new Date(a.expires_at).getTime() / 1000),
+            expires_at: Math.floor(Math.min(new Date(a.expires_at).getTime(), pack ? Date.parse("2027-01-01T00:00:00+01:00") : Infinity) / 1000),
             ...(elements ? {
               ui_mode: "elements",
               return_url: `${site}/compra/completada`,
             } : {
               success_url: `${site}/compra/completada`,
               cancel_url: `${site}/reservas/gestionar`,
-              custom_text: { submit: { message: shirtCheckoutMessage(r.reservation_items, delivery?.id) } },
+              custom_text: { submit: { message: pack ? "Pack Imperial 2027. Preparacion conjunta a partir del 31 de diciembre. " + shirtCheckoutMessage(r.reservation_items, delivery?.id) : shirtCheckoutMessage(r.reservation_items, delivery?.id) } },
             }),
           },
           { idempotencyKey: `reservation-payment-${attemptId}` },

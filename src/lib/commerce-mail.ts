@@ -77,7 +77,8 @@ export function reservationMailText(r: any, kind: string, url: string) {
   const pendingCheckout = !paid && ["PURCHASE_AVAILABLE", "PAYMENT_PENDING", "PAYMENT_FAILED"].includes(r.status);
   const delivery = shirtDeliveryOption(order?.shipping_method);
   const units = r.reservation_items.reduce((sum: number, item: any) => sum + item.quantity, 0);
-  const shipping = order?.shipping_amount ?? units * SHIRT_SHIPPING_PRICE_CENTS;
+  const pack = r.pack_imperial === true;
+  const shipping = order?.shipping_amount ?? (pack ? 0 : units * SHIRT_SHIPPING_PRICE_CENTS);
   const discount = order?.discount_amount ?? 0;
   const total = order?.total ?? r.total_price_snapshot;
   const productSubtotal = order?.product_subtotal ?? r.total_price_snapshot - shipping;
@@ -99,9 +100,9 @@ export function reservationMailText(r: any, kind: string, url: string) {
     `Estado: ${RESERVATION_STATUS[r.status] ?? r.status}`,
     ...r.reservation_items.map(
       (i: any) =>
-        `${i.product_name}, ${i.sku}, talla ${i.size}, ${i.color}: ${i.quantity} x ${formatMoney(i.unit_price_snapshot - SHIRT_SHIPPING_PRICE_CENTS)} = ${formatMoney(i.quantity * (i.unit_price_snapshot - SHIRT_SHIPPING_PRICE_CENTS))}`,
+        `${i.product_name}, ${i.sku}, talla ${i.size}, ${i.color}: ${i.quantity} x ${formatMoney(i.unit_price_snapshot - (pack ? 0 : SHIRT_SHIPPING_PRICE_CENTS))} = ${formatMoney(i.quantity * (i.unit_price_snapshot - (pack ? 0 : SHIRT_SHIPPING_PRICE_CENTS)))}`,
     ),
-    `Camisetas (IVA incluido): ${formatMoney(productSubtotal)}`,
+    `${pack ? "Pack Imperial" : "Camisetas"} (IVA incluido): ${formatMoney(productSubtotal)}`,
     pendingCheckout ? null : `${delivery?.label ?? "Envio"}: ${formatMoney(shipping)}`,
     discount ? `Descuento en camisetas: -${formatMoney(discount)}` : null,
     pendingCheckout ? "Consulta el total con el envío elegido antes de pagar." : `Total ${paid ? "pagado" : "informativo reservado"}: ${formatMoney(total)}`,
@@ -113,7 +114,7 @@ export function reservationMailText(r: any, kind: string, url: string) {
     r.customer_phone ? `Telefono: ${r.customer_phone}` : null,
     paid
       ? delivery
-        ? `Tu compra se ha realizado correctamente. ${delivery.description}. Solo España peninsular.`
+        ? `Tu compra se ha realizado correctamente. ${delivery.description}${pack ? " desde el 31 de diciembre (envío conjunto de camiseta y calendario)" : ""}. Solo España peninsular.`
         : "Tu compra se ha realizado correctamente. Preparacion en un maximo de 48 horas y entrega en un maximo de 7 dias laborables. Solo Espana peninsular."
       : ["PAYMENT_PENDING", "PAYMENT_FAILED"].includes(r.status)
         ? "El pago no se ha confirmado todavia."

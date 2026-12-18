@@ -27,7 +27,7 @@ test("GA covers all sitemap static routes and published article metadata on both
 });
 
 test("every public root template remains covered, including Archive and Forum", () => {
-  const privatePages = new Set(["404", "500", "login", "registro", "confirmar-correo", "recuperar-contrasena", "cuenta", "perfil", "suscripcion", "gracias", "gracias-compra"]);
+  const privatePages = new Set(["404", "500", "login", "registro", "confirmar-correo", "recuperar-contrasena", "cuenta", "perfil", "suscripcion", "gracias", "gracias-compra", "calendario-confirmacion"]);
   for (const file of readdirSync("src/pages")) {
     if (!file.endsWith(".astro") || file.startsWith("[")) continue;
     const name = file.slice(0, -6);

@@ -1,6 +1,9 @@
 import { BLACK_FRIDAY_PRICE_CENTS, blackFridayOfferActive } from "./black-friday";
 
 export const SHIRT_PRODUCT_PRICE_CENTS = 2699;
+export const PACK_IMPERIAL_PRICE_CENTS = 3990;
+export const PACK_IMPERIAL_DEADLINE = Date.parse('2026-12-31T23:30:00+01:00');
+export const packImperialActive = (now = Date.now()) => now < PACK_IMPERIAL_DEADLINE;
 export const SHIRT_SHIPPING_PRICE_CENTS = 300;
 export const SHIRT_FINAL_PRICE_CENTS = SHIRT_PRODUCT_PRICE_CENTS + SHIRT_SHIPPING_PRICE_CENTS;
 export const SHIRT_DELIVERY_OPTIONS = [

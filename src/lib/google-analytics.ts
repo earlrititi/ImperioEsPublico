@@ -9,7 +9,7 @@ import { currentCommerceIntent, isCommerceIntentKind, nextCommerceIntent, type A
 const hosts = ["imperioes.com", "www.imperioes.com"];
 const publicPaths = new Set([
   ...INDEXABLE_STATIC_ROUTES,
-  "/", "/instagram", "/reservas", "/carrito", "/tienda", "/precios", "/comunidad",
+  "/", "/instagram", "/reservas", "/carrito", "/tienda", "/precios", "/comunidad", "/calendario", "/pack-imperial",
   "/manifiesto", "/contacto", "/sobre-nosotros", "/archivo", "/ensayos",
   "/presente", "/efemerides", "/papeles-y-tratados", "/biblioteca", "/libreria",
   "/rutas", "/foro", "/legal", "/privacidad", "/cookies",

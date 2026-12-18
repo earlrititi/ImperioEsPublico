@@ -1,5 +1,5 @@
 import type { APIRoute } from "astro";
-import { RESERVATION_TERMS_VERSION } from "../../../config/commerce";
+import { RESERVATION_TERMS_VERSION, packImperialActive } from "../../../config/commerce";
 import { LEGAL_DOCUMENT_VERSIONS } from "../../../config/legal";
 import { parseReservationInput } from "../../../lib/reservation-validation";
 import {
@@ -33,6 +33,8 @@ export const POST: APIRoute = async (context) => {
     }
     const parsed = parseReservationInput(body, campaign.max_reservation_quantity);
     const waitlist = body.waitlist === true;
+    const pack = body.pack === true;
+    if (pack && (!packImperialActive() || reservationMode() || waitlist || parsed.items.length !== 1 || parsed.items[0].quantity !== 1)) throw new Error("INVALID_ITEMS");
     if (waitlist && (parsed.items.length !== 1 || parsed.items[0].quantity !== 1))
       throw new Error("INVALID_ITEMS");
     if (
@@ -52,10 +54,10 @@ export const POST: APIRoute = async (context) => {
     if (!Number.isInteger(hours) || hours < 0 || hours > 8760)
       throw new Error("INVALID_CONFIGURATION");
     if ((body.expirationHours ?? 0) !== hours) throw new Error("INVALID_INPUT");
-    const id = await rpc("create_shirt_reservation", {
+    const id = await rpc(pack ? "create_pack_reservation" : "create_shirt_reservation", {
       p_request_id: parsed.requestId,
       p_payload_hash: hash(
-        JSON.stringify({ ...parsed, waitlist, userId: user?.id ?? null }),
+        JSON.stringify({ ...parsed, waitlist, userId: user?.id ?? null, ...(pack ? { pack: true } : {}) }),
       ),
       p_token_hash: hash(reservationToken(parsed.requestId)),
       p_user_id: user?.id ?? null,

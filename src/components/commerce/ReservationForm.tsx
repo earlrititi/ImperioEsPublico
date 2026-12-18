@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import type { Stripe, StripeCheckoutLoadActionsSuccess, StripePaymentElement } from "@stripe/stripe-js";
 import {
   formatMoney,
+  PACK_IMPERIAL_PRICE_CENTS,
   SHIRT_DELIVERY_OPTIONS,
   SHIRT_FINAL_PRICE_CENTS,
   SHIRT_PRODUCT_PRICE_CENTS,
@@ -34,6 +35,7 @@ type ConfirmedTotal = { amount: string; discount: number };
 const maxCheckoutUnits = Math.floor(2_147_483_647 / SHIRT_FINAL_PRICE_CENTS);
 
 interface Props {
+  pack?: boolean;
   initialSize?: ShirtSize;
   initialQuantity?: number;
   initialCustomer?: Customer;
@@ -43,6 +45,7 @@ interface Props {
 }
 
 export default function ReservationForm({
+  pack = false,
   initialSize = "M",
   initialQuantity = 1,
   initialCustomer = { name: "", email: "" },
@@ -106,7 +109,7 @@ export default function ReservationForm({
   }, []);
 
   const sales = inventory ? inventory.salesEnabled : initialSales;
-  const reserving = inventory ? inventory.reservationMode : !initialSales;
+  const reserving = !pack && (inventory ? inventory.reservationMode : !initialSales);
   const initialLoading = !inventory && !inventoryError;
   const chosenDelivery = shirtDeliveryOption(delivery);
   const variants = inventory?.variants ?? [];
@@ -125,13 +128,13 @@ export default function ReservationForm({
   const canEnterDetails = !unavailable || waitlist || Boolean(recoveryUrl);
   const canStart = !initialLoading && !inventoryError && Boolean(challenge) && validQuantity &&
     (waitlist ? canWait && unavailable : (sales || reserving) && !unavailable);
-  const itemTotal = SHIRT_PRODUCT_PRICE_CENTS * units;
+  const itemTotal = (pack ? PACK_IMPERIAL_PRICE_CENTS : SHIRT_PRODUCT_PRICE_CENTS) * units;
   const shippingTotal = sales ? chosenDelivery?.amount ?? 0 : SHIRT_SHIPPING_PRICE_CENTS * units;
-  const campaignDiscount = sales && inventory?.blackFriday ? BLACK_FRIDAY_UNIT_DISCOUNT * units : 0;
+  const campaignDiscount = !pack && sales && inventory?.blackFriday ? BLACK_FRIDAY_UNIT_DISCOUNT * units : 0;
   const displayedDiscount = confirmedTotal?.discount ?? campaignDiscount;
   const total = itemTotal + shippingTotal - campaignDiscount;
   const checkoutQuery = new URLSearchParams(fromCart ? { cart: "1" } : { size, quantity: String(quantity || 1) });
-  const loginHref = `/login?next=${encodeURIComponent(`/reservas?${checkoutQuery}`)}`;
+  const loginHref = `/login?next=${encodeURIComponent(pack ? "/pack-imperial" : `/reservas?${checkoutQuery}`)}`;
 
   async function startPayment(order: ReservedOrder) {
     setMessage("Preparando el pago seguro…");
@@ -251,6 +254,7 @@ export default function ReservationForm({
         website,
         expirationHours: inventory?.expirationHours ?? 0,
         waitlist,
+        ...(pack ? {pack:true} : {}),
         address: waitlist ? undefined : shippingAddress,
       });
       if (!waitlist) {
@@ -300,7 +304,7 @@ export default function ReservationForm({
         </div>
 
         <fieldset class="shirt-checkout__group" disabled={detailsDisabled}>
-          <legend>Camiseta</legend>
+          <legend>{pack ? "Pack Imperial 2027 · Elige talla" : "Camiseta"}</legend>
           {fromCart ? (
             <p><a href="/carrito">Editar carrito</a></p>
           ) : (
@@ -314,7 +318,7 @@ export default function ReservationForm({
                   {SHIRT_SIZES.map((option) => <option key={option} value={option}>{option}</option>)}
                 </select>
               </label>
-              {!waitlist && !unavailable && <label>Cantidad
+              {!pack && !waitlist && !unavailable && <label>Cantidad
                 <input name="quantity" type="number" min="1" max={maximum} step="1" required value={quantity || ""}
                   onInput={(event) => setQuantity(Number(event.currentTarget.value))} />
               </label>}
@@ -324,7 +328,7 @@ export default function ReservationForm({
           {fromCart && !cartItems.length && !initialLoading && <p role="status">Tu carrito está vacío.</p>}
         </fieldset>
 
-        {unavailable && !waitlist && !fromCart && !recoveryUrl &&
+        {!pack && unavailable && !waitlist && !fromCart && !recoveryUrl &&
           <button class="shirt-checkout__secondary" type="button" disabled={busy || !canWait} onClick={() => setWaitlist(true)}>Apuntarme a la lista de espera</button>}
 
         {canEnterDetails && (
@@ -352,7 +356,7 @@ export default function ReservationForm({
                     <label class="shirt-checkout__delivery-option" key={option.id}>
                       <input type="radio" name="delivery" value={option.id} checked={option.id === delivery}
                         onChange={() => setDelivery(option.id)} />
-                      <span><strong>{option.label}</strong><small>{option.description}</small></span>
+                      <span><strong>{option.label}</strong><small>{option.description}{pack ? " desde el 31 de diciembre" : ""}</small></span>
                       <span>{option.amount ? formatMoney(option.amount) : "Gratis"}</span>
                     </label>
                   ))}
@@ -388,13 +392,13 @@ export default function ReservationForm({
           <ul class="shirt-checkout__items">
             {items.map((item) => (
               <li class="shirt-checkout__item" key={item.size}>
-                <img src="/images/camiseta-imperio-frontal-640.webp" width="80" height="96" alt="" decoding="async" />
+                <img src={pack ? "/images/pack-imperial-2027.webp" : "/images/camiseta-imperio-frontal-640.webp"} width="80" height="96" alt="" decoding="async" />
                 <div>
-                  <strong>Camiseta Imperial</strong>
+                  <strong>{pack ? "Pack Imperial 2027 · Camiseta + Calendario" : "Camiseta Imperial"}</strong>
                   <span>Talla {item.size}</span>
                   <span>Cantidad {item.quantity || "—"}</span>
                 </div>
-                <strong>{formatMoney((inventory?.blackFriday ? BLACK_FRIDAY_PRICE_CENTS : SHIRT_PRODUCT_PRICE_CENTS) * (item.quantity || 0))}</strong>
+                <strong>{formatMoney((pack ? PACK_IMPERIAL_PRICE_CENTS : inventory?.blackFriday ? BLACK_FRIDAY_PRICE_CENTS : SHIRT_PRODUCT_PRICE_CENTS) * (item.quantity || 0))}</strong>
               </li>
             ))}
           </ul>
@@ -410,6 +414,7 @@ export default function ReservationForm({
       </aside>
 
       <div class="shirt-checkout__actions">
+        {pack && <p>Preparación y envío conjunto de ambos productos a partir del 31 de diciembre. Oferta no acumulable.</p>}
         {sales && !waitlist && <p>Pago seguro con Stripe</p>}
         {campaignDiscount > 0 && !waitlist && <p>Oferta automática. No acumulable; se conserva el descuento de suscriptor si es superior. El total definitivo se confirma antes de pagar.</p>}
         {canEnterDetails && (

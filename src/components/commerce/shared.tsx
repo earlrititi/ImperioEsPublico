@@ -122,7 +122,8 @@ export function ItemsSummary({
   vat?: number;
   delivery?: { label: string; amount: number };
 }) {
-  const shipping = delivery?.amount ?? items.reduce((sum, item) => sum + item.quantity * SHIRT_SHIPPING_PRICE_CENTS, 0);
+  const pack = items.some(item => item.unit_price_snapshot === 3990);
+  const shipping = delivery?.amount ?? (pack ? 0 : items.reduce((sum, item) => sum + item.quantity * SHIRT_SHIPPING_PRICE_CENTS, 0));
   return (
     <div class="reservation-summary">
       <div class="commerce-table-wrap" role="region" aria-label="Resumen de camisetas" tabIndex={0}>
@@ -146,17 +147,18 @@ export function ItemsSummary({
                   </small>
                 </th>
                 <td>{i.quantity}</td>
-                <td>{formatMoney(i.unit_price_snapshot - SHIRT_SHIPPING_PRICE_CENTS)}</td>
-                <td>{formatMoney(i.quantity * (i.unit_price_snapshot - SHIRT_SHIPPING_PRICE_CENTS))}</td>
+                <td>{formatMoney(i.unit_price_snapshot - (pack ? 0 : SHIRT_SHIPPING_PRICE_CENTS))}</td>
+                <td>{formatMoney(i.quantity * (i.unit_price_snapshot - (pack ? 0 : SHIRT_SHIPPING_PRICE_CENTS)))}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <p>Camisetas: {formatMoney(total + discount - shipping)}</p>
+      <p>{pack ? "Pack Imperial" : "Camisetas"}: {formatMoney(total + discount - shipping)}</p>
       <p>{delivery?.label ?? "Envío a Península"}: {shipping === 0 ? "Gratis" : formatMoney(shipping)}</p>
       {discount > 0 && <p>Descuento: −{formatMoney(discount)}</p>}
       <p class="reservation-total">Total: {formatMoney(total)}</p>
+      {pack && <p>Preparación conjunta desde el 31 de diciembre.</p>}
       <p>IVA incluido{typeof vat === "number" ? `: ${formatMoney(vat)}` : ""}. El importe final con el descuento aplicable se muestra en Stripe antes de pagar.</p>
     </div>
   );

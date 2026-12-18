@@ -13,6 +13,7 @@ Object.assign(process.env, {
   STRIPE_SECRET_KEY: "sk_test_fixture",
   STRIPE_WEBHOOK_SECRET: "whsec_fixture",
   STRIPE_PRICE_CAMISETA_IMPERIAL: "price_shirt_fixture",
+  STRIPE_PRICE_PACK_IMPERIAL: "price_pack_fixture",
   STRIPE_ES_VAT_RATE_ID: "txr_fixture",
   STRIPE_LIVE_CHECKOUT_ENABLED: "false",
   COMMERCE_EMAIL_MODE: "disabled",
@@ -23,8 +24,9 @@ Object.assign(process.env, {
   PUBLIC_SUPABASE_ANON_KEY: "fixture-anon",
   SUPABASE_SERVICE_ROLE_KEY: "fixture-service",
 });
-const id = "11111111-1111-4111-8111-111111111111",
-  attemptId = "22222222-2222-4222-8222-222222222222",
+const id = "11111111-1111-4111-8111-111111111111";
+let attemptId = "22222222-2222-4222-8222-222222222222";
+const
   token = "c".repeat(64);
 const address = {
   name: "Test Fixture",
@@ -84,16 +86,18 @@ Stripe.StripeResource.prototype._makeRequest = async (
   params,
   options,
 ) => {
-  if (method === "GET" && path.startsWith("/v1/prices/"))
+  if (method === "GET" && path.startsWith("/v1/prices/")) {
+    const packPrice = path === "/v1/prices/price_pack_fixture";
     return {
-      id: "price_shirt_fixture",
+      id: packPrice ? "price_pack_fixture" : "price_shirt_fixture",
       type: "one_time",
       active: true,
       currency: "eur",
-      unit_amount: priceAmount,
+      unit_amount: packPrice ? 3990 : priceAmount,
       livemode: false,
       tax_behavior: "inclusive",
     };
+  }
   if (method === "GET" && path === "/v1/tax_rates/txr_fixture")
     return {
       id: "txr_fixture",
@@ -349,6 +353,10 @@ checks++;
 assert.equal((await checkout({ delivery: "invalid" })).status, 409);
 process.env.PUBLIC_STRIPE_PUBLISHABLE_KEY = "pk_test_fixture";
 for (const delivery of ["standard", "priority"]) {
+  attemptId = delivery === "standard"
+    ? "33333333-3333-4333-8333-333333333333"
+    : "44444444-4444-4444-8444-444444444444";
+  attempt.id = attemptId;
   expectedShipping = delivery === "priority" ? 699 : 0;
   expectedPaid = 2699 * reservation.total_quantity + expectedShipping;
   attempt.stripe_session_id = null;
@@ -383,6 +391,48 @@ for (const delivery of ["standard", "priority"]) {
   session = { ...session, status: "complete", payment_status: "paid" };
   assert.equal((await webhook("checkout.session.completed", `evt_paid_${delivery}`, session)).status, 200);
   checks += 3;
+}
+// Pack checkout uses its own VAT-inclusive Stripe Price, never shirt discounts,
+// and keeps the selected joint-shipping option through the signed webhook.
+reservation.pack_imperial = true;
+reservation.total_quantity = 1;
+reservation.total_price_snapshot = 3990;
+reservation.reservation_items = [{ sku: "IE-CAMISETA-IMPERIAL-M", quantity: 1, unit_price_snapshot: 3990 }];
+for (const delivery of ["standard", "priority"]) {
+  attemptId = delivery === "standard"
+    ? "55555555-5555-4555-8555-555555555555"
+    : "66666666-6666-4666-8666-666666666666";
+  attempt.id = attemptId;
+  expectedShipping = delivery === "priority" ? 699 : 0;
+  expectedPaid = 3990 + expectedShipping;
+  attempt.stripe_session_id = null;
+  attempt.shipping_method = null;
+  attempt.shipping_amount = null;
+  session = {
+    ...session,
+    id: `cs_test_pack_${delivery}`,
+    status: "open",
+    payment_status: "unpaid",
+    amount_total: expectedPaid,
+    total_details: { amount_shipping: 0, amount_tax: delivery === "priority" ? 816 : 694, amount_discount: 0 },
+    url: `https://checkout.stripe.com/pack_${delivery}`,
+    client_secret: undefined,
+    metadata: { reservationAttemptId: attemptId, pack_imperial: "2027", shirt_delivery: delivery },
+    payment_intent: `pi_test_pack_${delivery}`,
+  };
+  const response = await checkout({ delivery });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { url: session.url });
+  assert.equal(checkoutParams.line_items[0].price, "price_pack_fixture");
+  assert.equal(checkoutParams.line_items[0].quantity, 1);
+  assert.equal(checkoutParams.metadata.pack_imperial, "2027");
+  assert.equal(checkoutParams.metadata.shirt_delivery, delivery);
+  assert.equal(checkoutParams.discounts, undefined);
+  assert.equal(checkoutParams.line_items.length, delivery === "priority" ? 2 : 1);
+  if (delivery === "priority") assert.equal(checkoutParams.line_items.at(-1).price_data.unit_amount, 699);
+  session = { ...session, status: "complete", payment_status: "paid" };
+  assert.equal((await webhook("checkout.session.completed", `evt_pack_paid_${delivery}`, session)).status, 200);
+  checks += 8;
 }
 console.log(
   `${checks} compiled reservation Checkout/webhook scenarios passed. Stripe and database transports simulated; no payments or outbound network.`,

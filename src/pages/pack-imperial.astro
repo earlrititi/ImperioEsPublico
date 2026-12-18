@@ -17,6 +17,6 @@ Astro.response.headers.set("Cache-Control","private, no-store");
 Astro.response.headers.set("Referrer-Policy","no-referrer");
 ---
 <Layout title="Pack Imperial 2027 | Imperio Español" description="Camiseta Imperial y Calendario Imperial 2027 por 39,90 €, envío estándar incluido." noindex>
-<main class="shirt-checkout-page"><div class="shirt-checkout-page__inner"><header class="shirt-checkout-page__header"><a href="/">← Volver al inicio</a><h1>Reserva tu Pack Imperial 2027</h1><p>Camiseta y calendario por <strong>39,90 €</strong> · −15 %. Envío estándar incluido.</p><p>Preparación conjunta desde el 31 de diciembre; el plazo de gestión del envío elegido comienza a partir de esa fecha.</p></header>
+<main class="shirt-checkout-page"><div class="shirt-checkout-page__inner"><header class="shirt-checkout-page__header"><a href="/">← Volver al inicio</a><h1>Reserva tu Pack Imperial 2027</h1><p>Camiseta y calendario por <strong>39,90 €</strong> · −15 %. Envío estándar incluido.</p></header>
 {available ? <ReservationForm client:load pack={true} {initialSize} initialQuantity={1} {initialCustomer} initialSales={true} stripePublishableKey={shirtCheckoutPublishableKey()} /> : <p>La preventa del pack no está disponible en este momento. <a href="/tienda">Ver tienda</a>.</p>}
 </div></main></Layout>

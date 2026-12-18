@@ -1,0 +1,6 @@
+﻿---
+import EditorialHome from '../components/EditorialHome.astro';
+import { ARTICLES_ITEMS } from '../config/home';
+if (!import.meta.env.DEV) return new Response(null,{status:404});
+---
+<html lang="es"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>Preview editorial</title></head><body style="margin:0;background:#fff"><p style="text-align:center;font:12px system-ui">Vista previa local · catálogo del repositorio (sin CMS)</p><EditorialHome articles={ARTICLES_ITEMS} /></body></html>

@@ -2,9 +2,8 @@
 import HeroImperio from "../components/HeroImperio.jsx";
 import Navigation from "../components/Navigation.jsx";
 import Preloader from "../components/Preloader.jsx";
-import ArticlesGrid from "../components/ArticlesGrid.jsx";
+import EditorialHome from "../components/EditorialHome.astro";
 import Services from "../components/Services.jsx";
-import HomeShirt from "../components/HomeShirt.astro";
 import GoogleReviews from "../components/GoogleReviews.astro";
 import { GOOGLE_REVIEWS } from "../config/google-reviews";
 import BlackFridayBanner from "../components/commerce/BlackFridayBanner.astro";
@@ -45,10 +44,10 @@ const articles = await publishedArticles();
     <Navigation />
     <HeroImperio client:load />
     <BlackFridayBanner />
-    <HomeShirt />
+    <EditorialHome articles={articles} />
     <GoogleReviews {...GOOGLE_REVIEWS} />
     <Services client:visible={{ rootMargin: "-20% 0px" }}>
-      <ArticlesGrid articles={articles} />
+
     </Services>
     <ReaderFaq />
   </main>

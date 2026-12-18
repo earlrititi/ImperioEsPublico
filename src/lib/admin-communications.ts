@@ -113,12 +113,20 @@ export async function audienceDetail(emailValue: string, pageValue: string | nul
   const email = normalizeEmail(emailValue); if (!validEmail(email)) throw Error("INVALID_INPUT");
   const page = Number(pageValue ?? 0); if (!Number.isInteger(page) || page < 0 || page > 10000) throw Error("INVALID_INPUT");
   const client = db ?? await database();
-  const [contact, timeline] = await Promise.all([
+  const [contact, timeline, ordersResult] = await Promise.all([
     client.from("admin_audience_contacts").select(`${CONTACT_COLUMNS},source_ids`).eq("email", email).maybeSingle(),
     client.from("admin_audience_timeline").select("id,source,occurred_at,label,status,detail", {count: "exact"}).eq("email", email).order("occurred_at", {ascending:false}).order("id").range(page * 25, page * 25 + 24),
+    client.from("commerce_orders").select("id,reservation_number,customer_name,customer_email,status,total,currency,refunded_amount,paid_at,created_at,shipped_at,carrier,tracking_number,stripe_checkout_session_id,stripe_payment_intent_id").ilike("customer_email", email).order("created_at", {ascending:false}).limit(100),
   ]);
-  assertResult(contact); assertResult(timeline); if (!contact.data) throw Error("NOT_FOUND");
-  return {contact: contact.data, events: (timeline.data ?? []).map((r: any) => ({...r, label:redactedText(r.label, 500)})), total: timeline.count ?? 0, page, pageSize:25};
+  assertResult(contact); assertResult(timeline); assertResult(ordersResult); if (!contact.data) throw Error("NOT_FOUND");
+  const orders = (ordersResult.data ?? []).map((o: any) => ({
+    id:o.id, number:o.reservation_number, name:o.customer_name, status:o.status,
+    total:o.total, currency:o.currency, refunded:o.refunded_amount ?? 0,
+    paidAt:o.paid_at, createdAt:o.created_at, shippedAt:o.shipped_at,
+    carrier:o.carrier, tracking:o.tracking_number,
+    checkoutSessionId:o.stripe_checkout_session_id, paymentIntentId:o.stripe_payment_intent_id,
+  }));
+  return {contact: contact.data, orders, events: (timeline.data ?? []).map((r: any) => ({...r, label:redactedText(r.label, 500)})), total: timeline.count ?? 0, page, pageSize:25};
 }
 
 export type DashboardDependencies = {

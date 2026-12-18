@@ -243,6 +243,10 @@ export default function CommerceAdmin() {
         reservations={data.calendarReservations}
         onPage={setCalendarPage}
       />}
+      {view === "orders" && data && <CalendarPaidOrders
+        orders={data.calendarPaidOrders ?? []}
+        count={data.calendarPaidOrdersCount ?? 0}
+      />}
       <div class="commerce-table-wrap commerce-reservations-table" role="region" aria-label="Listado de reservas y pedidos" tabIndex={0}>
         <table>
           <caption>{view === "orders" ? "Pedidos de camisetas" : view === "waitlist" ? "Lista de espera" : "Reservas"}</caption>
@@ -381,6 +385,40 @@ export default function CommerceAdmin() {
       </div>
     </section>
   );
+}
+export function CalendarPaidOrders({ orders, count }: {
+  orders: any[];
+  count: number;
+}) {
+  const statusLabel: Record<string, string> = {
+    PAID: "Pagado",
+    PARTIALLY_REFUNDED: "Reembolso parcial",
+    REFUNDED: "Reembolsado",
+  };
+  return <section aria-label="Pedidos pagados de Calendario 2027">
+    <h3>Pedidos pagados · Calendario Imperial 2027 <small>({count})</small></h3>
+    <p>Compras confirmadas por Stripe y registradas mediante webhook. Se muestran aparte de los pedidos de camisetas y no afectan a su inventario.</p>
+    <div class="commerce-table-wrap" role="region" aria-label="Pedidos pagados del calendario" tabIndex={0}>
+      <table>
+        <caption>Calendario Imperial 2027 · Pagos confirmados</caption>
+        <thead><tr><th>Comprador</th><th>Dirección de envío</th><th>Fecha de pago</th><th>Importe</th><th>Estado</th><th>Referencia Stripe</th></tr></thead>
+        <tbody>{orders.map((order: any) => {
+          const address = order.shipping_address ?? {};
+          const addressText = [address.name, address.line1, address.line2, address.postal_code,
+            address.city, address.state, address.country].filter(Boolean).join(", ");
+          return <tr key={order.id}>
+            <th scope="row">Calendario Imperial 2027<small>{order.customer_name}</small><small>{order.customer_email}</small></th>
+            <td class="commerce-delivery-address">{addressText || "Dirección no disponible"}</td>
+            <td><time dateTime={order.paid_at}>{new Date(order.paid_at).toLocaleString("es-ES", { timeZone: "Europe/Madrid" })}</time></td>
+            <td>{formatMoney(Number(order.total) - Number(order.refunded_amount ?? 0))}<small>Pagado: {formatMoney(Number(order.total))}</small>{Number(order.refunded_amount ?? 0) > 0 && <small>Reembolsado: {formatMoney(Number(order.refunded_amount))}</small>}</td>
+            <td>{statusLabel[order.status] ?? order.status}</td>
+            <td><code class="commerce-reference">{order.stripe_checkout_session_id}</code></td>
+          </tr>;
+        })}</tbody>
+      </table>
+    </div>
+    {!orders.length && <p>No hay pedidos pagados de calendario en esta página.</p>}
+  </section>;
 }
 export function CalendarReservations({ reservations, onPage }: {
   reservations: { rows: { id: string; email: string; created_at: string }[]; count: number; page: number } | null;

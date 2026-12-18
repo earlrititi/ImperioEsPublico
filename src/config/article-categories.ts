@@ -1,0 +1,1 @@
+export const ARTICLE_CATEGORIES = ["Monarquía e Imperio","La era de los descubrimientos","Administración, justicia y comercio","Picas en el mundo","El Siglo de Oro","Religión, filosofía y ciencia en el orbe español"] as const;

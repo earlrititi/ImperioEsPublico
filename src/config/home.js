@@ -117,9 +117,34 @@ const responsiveArticleImage = (fileBase, widths, imageWidth, imageHeight) => {
 };
 
 export const ARTICLES_ITEMS = [
+{
+  "slug": "las-meninas-velazquez-corte-felipe-iv",
+  "category": "El Siglo de Oro",
+  "title": "Las meninas: Velázquez y el poder de la imagen en la corte de Felipe IV",
+  "seoTitle": "Las meninas de Velázquez: arte y poder en el Siglo de Oro",
+  "description": "La pintura de Velázquez, la corte de Felipe IV y los enigmas de Las meninas en el contexto cultural de la Monarquía Hispánica.",
+  "lead": "En 1656, Diego Velázquez convirtió una escena de la corte madrileña en una reflexión sobre la mirada, el poder y la dignidad de la pintura.",
+  "publishedAt": "2026-12-18",
+  "sourceFile": "Las meninas.txt",
+  "imageAlt": "Las meninas de Diego Velázquez, con la infanta Margarita y su séquito",
+  "imageCaption": "Las meninas, Diego Velázquez, 1656. Museo Nacional del Prado.",
+  "imageCredit": "Diego Velázquez",
+  "imageSource": "Wikimedia Commons / Museo del Prado",
+  "imageSourceUrl": "https://commons.wikimedia.org/wiki/File:Las_Meninas_by_Diego_Vel%C3%A1zquez.jpg",
+  "imageLicense": "Dominio público",
+  "imageWidth": 1280,
+  "imageHeight": 1472,
+  "relatedSlugs": [
+    "una-monarquia-de-reinos-espana-siglos-xvi-xvii",
+    "el-imperio-donde-nunca-se-pone-el-sol"
+  ],
+  "href": withBase("/papeles-y-tratados/las-meninas-velazquez-corte-felipe-iv"),
+  "imageSrc": withBase("/images/articulos/las-meninas.jpg")
+},
+
   {
     slug: "bienvenidos-a-la-web-del-imperio-espanol",
-    category: "La Corona y el Gobierno del Imperio",
+    category: "Monarquía e Imperio",
     title: "Bienvenidos a la web del Imperio Español",
     seoTitle: "Bienvenidos a Imperio Español | Historia y divulgación",
     description:
@@ -145,7 +170,7 @@ export const ARTICLES_ITEMS = [
   },
   {
     slug: "el-imperio-donde-nunca-se-pone-el-sol",
-    category: "La Corona y el Gobierno del Imperio",
+    category: "Monarquía e Imperio",
     title: "El Imperio donde nunca se pone el sol",
     seoTitle: "El imperio donde nunca se ponía el sol | Imperio Español",
     description:
@@ -174,7 +199,7 @@ export const ARTICLES_ITEMS = [
   },
   {
     slug: "12-de-octubre-dia-de-la-hispanidad",
-    category: "Expediciones, Rutas y Descubrimientos",
+    category: "La era de los descubrimientos",
     title: '12 de octubre: Del "encuentro entre dos mundos" al Día de la Hispanidad',
     seoTitle: "12 de octubre y Día de la Hispanidad | Imperio Español",
     description:
@@ -203,7 +228,7 @@ export const ARTICLES_ITEMS = [
   },
   {
     slug: "rey-de-espana-legitimo-emperador-de-roma",
-    category: "La Corona y el Gobierno del Imperio",
+    category: "Monarquía e Imperio",
     title: "¿Sabías que el Rey de España es el legítimo Emperador de Roma?",
     seoTitle: "El Rey de España y el título de Emperador de Roma | Historia",
     description:
@@ -225,7 +250,7 @@ export const ARTICLES_ITEMS = [
   },
   {
     slug: "leyenda-negra-espanola-hablan-los-historiadores",
-    category: "La Corona y el Gobierno del Imperio",
+    category: "Monarquía e Imperio",
     title: "La Leyenda Negra Española: Hablan los historiadores",
     seoTitle: "La Leyenda Negra según los historiadores | Imperio Español",
     description:
@@ -257,7 +282,7 @@ export const ARTICLES_ITEMS = [
   },
   {
     slug: "carlos-v-y-la-justicia-de-la-conquista",
-    category: "La Forja de las Indias",
+    category: "Administración, justicia y comercio",
     title: "Carlos V y la justicia de la conquista: cuando España se interrogó a sí misma",
     seoTitle: "Carlos V y la justicia de la conquista | Imperio Español",
     description:
@@ -286,7 +311,7 @@ export const ARTICLES_ITEMS = [
   },
   {
     slug: "tras-lepanto-constantinopla",
-    category: "Espada, Mar y Frontera",
+    category: "Picas en el mundo",
     title: "Tras Lepanto, ¿Constantinopla?",
     seoTitle: "Tras Lepanto, ¿Constantinopla? | Historia del Imperio Español",
     description:
@@ -309,7 +334,7 @@ export const ARTICLES_ITEMS = [
   },
   {
     slug: "las-cuentas-del-gran-capitan",
-    category: "Espada, Mar y Frontera",
+    category: "Picas en el mundo",
     title: "Las cuentas del Gran Capitán",
     seoTitle: "Las cuentas del Gran Capitán | Historia de España e Italia",
     description:
@@ -334,7 +359,7 @@ export const ARTICLES_ITEMS = [
   },
   {
     slug: "cruz-de-borgona-historia",
-    category: "Espada, Mar y Frontera",
+    category: "Monarquía e Imperio",
     title: "La Cruz de Borgoña: historia de una enseña de la Monarquía Hispánica",
     seoTitle: "Cruz de Borgoña: historia y uso en la Monarquía Hispánica",
     description:
@@ -360,7 +385,7 @@ export const ARTICLES_ITEMS = [
   },
   {
     slug: "vasallos-monarquia-derechos-deberes-indias",
-    category: "La Forja de las Indias",
+    category: "Administración, justicia y comercio",
     title: "Vasallos de la Monarquía: derechos y deberes en las Indias",
     seoTitle: "Vasallos, derechos y deberes en las Indias españolas",
     description:
@@ -386,7 +411,7 @@ export const ARTICLES_ITEMS = [
   },
   {
     slug: "lenguas-indias-monarquia-hispanica",
-    category: "La Forja de las Indias",
+    category: "Religión, filosofía y ciencia en el orbe español",
     title: "Lenguas de las Indias: gramáticas y vocabularios indígenas",
     seoTitle: "Lenguas indígenas, gramáticas y vocabularios de las Indias",
     description:
@@ -411,7 +436,7 @@ export const ARTICLES_ITEMS = [
   },
   {
     slug: "el-espanol-inquebrantable-reputacion-militar",
-    category: "Espada, Mar y Frontera",
+    category: "Picas en el mundo",
     title: "El español inquebrantable: origen de una reputación militar",
     seoTitle: "El español inquebrantable y la reputación de los Tercios",
     description:
@@ -437,7 +462,7 @@ export const ARTICLES_ITEMS = [
   },
   {
     slug: "rocroi-1643-mito-fin-tercios",
-    category: "Espada, Mar y Frontera",
+    category: "Picas en el mundo",
     title: "Rocroi, 1643: la batalla detrás del mito del fin de los Tercios",
     seoTitle: "Rocroi 1643: el mito del fin de los Tercios españoles",
     description:
@@ -462,7 +487,7 @@ export const ARTICLES_ITEMS = [
   },
   {
     slug: "tratado-de-tordesillas-division-del-mundo",
-    category: "La Corona y el Gobierno del Imperio",
+    category: "Administración, justicia y comercio",
     title: "Tratado de Tordesillas: la división del mundo entre Castilla y Portugal",
     seoTitle: "Tratado de Tordesillas: Castilla, Portugal y el Atlántico",
     description:
@@ -487,7 +512,7 @@ export const ARTICLES_ITEMS = [
   },
   {
     slug: "garcia-lopez-de-cardenas-gran-canon-1540",
-    category: "Expediciones, Rutas y Descubrimientos",
+    category: "La era de los descubrimientos",
     title: "García López de Cárdenas y la llegada europea al Gran Cañón en 1540",
     seoTitle: "García López de Cárdenas y el Gran Cañón en 1540 | Historia",
     description:
@@ -512,7 +537,7 @@ export const ARTICLES_ITEMS = [
   },
   {
     slug: "cagayan-1582-espanoles-japoneses-piratas",
-    category: "Espada, Mar y Frontera",
+    category: "Picas en el mundo",
     title: "Cagayán, 1582: españoles, japoneses y piratas en Filipinas",
     seoTitle: "Cagayán 1582: españoles, japoneses y piratas en Filipinas",
     description:
@@ -536,7 +561,7 @@ export const ARTICLES_ITEMS = [
   },
   {
     slug: "imperio-espanol-e-imperio-britanico",
-    category: "La Corona y el Gobierno del Imperio",
+    category: "Monarquía e Imperio",
     title: "Imperio Español e Imperio Británico: semejanzas y diferencias",
     seoTitle: "Imperio Español e Imperio Británico: una comparación",
     description:
@@ -562,7 +587,7 @@ export const ARTICLES_ITEMS = [
   },
   {
     slug: "roma-y-la-monarquia-hispanica",
-    category: "La Corona y el Gobierno del Imperio",
+    category: "Monarquía e Imperio",
     title: "Roma y la Monarquía Hispánica: semejanzas y diferencias entre dos imperios",
     seoTitle: "Roma y la Monarquía Hispánica: comparación entre imperios",
     description:
@@ -588,7 +613,7 @@ export const ARTICLES_ITEMS = [
   },
   {
     slug: "magallanes-elcano-primera-vuelta-al-mundo",
-    category: "Expediciones, Rutas y Descubrimientos",
+    category: "La era de los descubrimientos",
     title: "Magallanes y Elcano: la primera vuelta al mundo",
     seoTitle: "Magallanes y Elcano: historia de la primera vuelta al mundo",
     description:
@@ -614,7 +639,7 @@ export const ARTICLES_ITEMS = [
   },
   {
     slug: "libertadores-americanos-y-espana",
-    category: "La Forja de las Indias",
+    category: "Monarquía e Imperio",
     title: "Los libertadores americanos y España: formación, vínculos y ruptura",
     seoTitle: "Los libertadores americanos y sus vínculos con España",
     description:
@@ -640,7 +665,7 @@ export const ARTICLES_ITEMS = [
   },
   {
     slug: "comercio-entre-espana-y-las-indias",
-    category: "Expediciones, Rutas y Descubrimientos",
+    category: "Administración, justicia y comercio",
     title: "Oro, plata, especias y alimentos: las rutas comerciales de Indias",
     seoTitle: "Rutas comerciales entre España y las Indias | Historia",
     description:
@@ -666,7 +691,7 @@ export const ARTICLES_ITEMS = [
   },
   {
     slug: "una-monarquia-de-reinos-espana-siglos-xvi-xvii",
-    category: "La Corona y el Gobierno del Imperio",
+    category: "Administración, justicia y comercio",
     title: "Una Monarquía de reinos: cómo se organizaba España en los siglos XVI y XVII",
     seoTitle: "Una Monarquía de reinos: España en los siglos XVI y XVII",
     description:
@@ -692,7 +717,7 @@ export const ARTICLES_ITEMS = [
   },
   {
     slug: "cartagena-de-indias-1741-blas-de-lezo",
-    category: "Espada, Mar y Frontera",
+    category: "Picas en el mundo",
     title: "Cartagena de Indias, 1741: Blas de Lezo y la defensa del Caribe",
     seoTitle: "Cartagena de Indias 1741: Blas de Lezo y Edward Vernon",
     description:

@@ -118,6 +118,25 @@ const responsiveArticleImage = (fileBase, widths, imageWidth, imageHeight) => {
 
 export const ARTICLES_ITEMS = [
 {
+slug: "alvaro-de-bazan-500-anos",
+category: "Grandes figuras del Imperio",
+title: "Álvaro de Bazán: 500 años del almirante que nunca perdió una batalla",
+seoTitle: "Álvaro de Bazán: V centenario del almirante español",
+description: "La trayectoria naval de Álvaro de Bazán, desde Muros y Lepanto hasta las Azores, en el quinto centenario de su nacimiento.",
+lead: "Este 2026 se cumple el V Centenario del nacimiento del marqués de Santa Cruz, uno de los mayores comandantes navales de España.",
+publishedAt: "2026-12-19",
+sourceFile: "Alvaro de Bazan.txt",
+href: withBase("/papeles-y-tratados/alvaro-de-bazan-500-anos"),
+...responsiveArticleImage("alvaro-bazan", [470], 470, 758),
+imageAlt: "Retrato histórico de Álvaro de Bazán, marqués de Santa Cruz",
+imageCaption: "Álvaro de Bazán, I marqués de Santa Cruz.",
+imageCredit: "Retrato histórico",
+imageSource: "Wikimedia Commons",
+imageSourceUrl: "https://commons.wikimedia.org/wiki/File:%C3%81lvaro_de_Baz%C3%A1n.jpg",
+imageLicense: "Dominio público",
+relatedSlugs: ["tras-lepanto-constantinopla","cartagena-de-indias-1741-blas-de-lezo"]
+},
+{
   "slug": "las-meninas-velazquez-corte-felipe-iv",
   "category": "El Siglo de Oro",
   "title": "Las meninas: Velázquez y el poder de la imagen en la corte de Felipe IV",

@@ -37,7 +37,7 @@ const SERVICE_CARD_MEDIA = {
   },
 };
 
-export default function Services({ children = null }) {
+export default function Services({ children = null, subscriptionsOnly = false }) {
   const [isManifestFormOpen, setIsManifestFormOpen] = useState(false);
   const [manifestFirstName, setManifestFirstName] = useState("");
   const [manifestEmail, setManifestEmail] = useState("");
@@ -256,7 +256,7 @@ export default function Services({ children = null }) {
 
   return (
     <>
-      <section class="services-section home-section bg-white">
+      {!subscriptionsOnly && <section class="services-section home-section bg-white">
         <div class="home-shell">
           <div class="section-header services-section__header text-center fade-in-up">
             <div class="services-army-swap">
@@ -435,7 +435,7 @@ export default function Services({ children = null }) {
           )}
 
         </div>
-      </section>
+      </section>}
 
       {children}
 

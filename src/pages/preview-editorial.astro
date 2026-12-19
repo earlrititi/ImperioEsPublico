@@ -1,6 +1,68 @@
-﻿---
-import EditorialHome from '../components/EditorialHome.astro';
-import { ARTICLES_ITEMS } from '../config/home';
-if (!import.meta.env.DEV) return new Response(null,{status:404});
 ---
-<html lang="es"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>Preview editorial</title></head><body style="margin:0;background:#fff"><p style="text-align:center;font:12px system-ui">Vista previa local · catálogo del repositorio (sin CMS)</p><EditorialHome articles={ARTICLES_ITEMS} /></body></html>
+import HeroImperio from "../components/HeroImperio.jsx";
+import Navigation from "../components/Navigation.jsx";
+import Preloader from "../components/Preloader.jsx";
+import EditorialHome from "../components/EditorialHome.astro";
+import Services from "../components/Services.jsx";
+import GoogleReviews from "../components/GoogleReviews.astro";
+import { GOOGLE_REVIEWS } from "../config/google-reviews";
+import BlackFridayBanner from "../components/commerce/BlackFridayBanner.astro";
+import ReaderFaq from "../components/ReaderFaq.astro";
+import { readerFaqSchema } from "../config/reader-faq";
+import { PRELOADER_SESSION_KEY } from "../config/hero";
+import Layout from "../layouts/Layout.astro";
+import { SITE } from "../config/site";
+import { ARTICLES_ITEMS } from "../config/home";
+import "../styles/article-deck.css";
+
+const preloaderSessionKey = PRELOADER_SESSION_KEY;
+if (!import.meta.env.DEV) return new Response(null,{status:404});
+const articles = ARTICLES_ITEMS;
+---
+
+<Layout
+  navigation="home"
+  structuredData={readerFaqSchema}
+  title={SITE.defaultTitle}
+  description={SITE.defaultDescription}
+>
+  <main class="home-page">
+    <script is:inline define:vars={{ preloaderSessionKey }}>
+      try {
+        const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+        const skipForDevice =
+          window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+          connection?.saveData === true ||
+          /(^|-)2g$/.test(connection?.effectiveType || "");
+        if (window.sessionStorage.getItem(preloaderSessionKey) === "1" || skipForDevice) {
+          document.body.classList.add("preloader-done", "preloader-session-skip");
+        }
+      } catch {
+        // La primera carga conserva el comportamiento normal sin sessionStorage.
+      }
+    </script>
+    <Preloader client:load />
+    <Navigation />
+    <HeroImperio client:load />
+    <BlackFridayBanner />
+    <EditorialHome articles={articles} />
+    <GoogleReviews {...GOOGLE_REVIEWS} />
+    <Services client:visible={{ rootMargin: "-20% 0px" }}>
+
+    </Services>
+    <ReaderFaq />
+  </main>
+  <noscript>
+    <style is:global>
+      #preloader { display: none !important; }
+      body { overflow: auto !important; }
+      .hero-background, .hero-imperio__wordmark, .hero-imperio__imperio-part,
+      .hero-imperio__espanol-part, .hero-imperio__latin-layers, .hero-imperio__nav,
+      .reveal { opacity: 1 !important; transform: none !important; visibility: visible !important; }
+    </style>
+  </noscript>
+</Layout>
+
+<style>
+  main.home-page { padding: 0; }
+</style>

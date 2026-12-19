@@ -4,10 +4,7 @@ import Navigation from "../components/Navigation.jsx";
 import Preloader from "../components/Preloader.jsx";
 import EditorialHome from "../components/EditorialHome.astro";
 import Services from "../components/Services.jsx";
-import GoogleReviews from "../components/GoogleReviews.astro";
-import { GOOGLE_REVIEWS } from "../config/google-reviews";
 import BlackFridayBanner from "../components/commerce/BlackFridayBanner.astro";
-import ReaderFaq from "../components/ReaderFaq.astro";
 import { readerFaqSchema } from "../config/reader-faq";
 import { PRELOADER_SESSION_KEY } from "../config/hero";
 import Layout from "../layouts/Layout.astro";
@@ -46,11 +43,9 @@ const articles = ARTICLES_ITEMS;
     <HeroImperio client:load />
     <BlackFridayBanner />
     <EditorialHome articles={articles} />
-    <GoogleReviews {...GOOGLE_REVIEWS} />
     <Services client:visible={{ rootMargin: "-20% 0px" }}>
 
     </Services>
-    <ReaderFaq />
   </main>
   <noscript>
     <style is:global>

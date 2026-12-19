@@ -9,7 +9,7 @@ export const NAV_ITEMS = [
     rel: "noopener noreferrer",
   },
   { href: withBase("/papeles-y-tratados"), label: "Papeles y Tratados" },
-  { href: withBase("/archivo"), label: "Archivo (próx.)" },
+  { href: withBase("/biografias"), label: "Biografías" },
   { href: withBase("/foro"), label: "Foro" },
   { href: withBase("/contacto"), label: "Contacto" },
 ];

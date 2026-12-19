@@ -11,7 +11,7 @@ export const PLAN_COMPARISON_LABELS = [
   "Foro",
   "Discord",
   "Artículos",
-  "Archivo",
+  "Biografías",
   "Lanzamientos anticipados",
   "Descuento drops",
   "Bonus anual",

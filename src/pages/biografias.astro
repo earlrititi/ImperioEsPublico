@@ -1,0 +1,11 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { ARTICLES_ITEMS } from "../config/home";
+const articles = ARTICLES_ITEMS.filter(a => a.category === "Grandes figuras del Imperio");
+---
+<Layout title="Biografías | Imperio Español" description="Vidas de los protagonistas de la historia del Imperio Español.">
+<main class="biographies"><h1>Biografías</h1><p>Grandes figuras del Imperio Español.</p><div class="bio-grid">{articles.map(a => <article><a href={a.href}><img src={a.imageSrc} alt={a.imageAlt} loading="lazy"/><h2>{a.title}</h2><p>{a.description}</p></a></article>)}</div></main>
+</Layout>
+<style>
+.biographies{max-width:1100px;margin:auto;padding:100px 24px 60px}.bio-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:24px;margin-top:32px}.bio-grid article{max-width:420px;border-top:2px solid #a51622;padding-top:16px}.bio-grid img{width:100%;height:340px;object-fit:contain}.bio-grid a{color:inherit;text-decoration:none}
+</style>

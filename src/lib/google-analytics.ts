@@ -10,7 +10,7 @@ const hosts = ["imperioes.com", "www.imperioes.com"];
 const publicPaths = new Set([
   ...INDEXABLE_STATIC_ROUTES,
   "/", "/instagram", "/reservas", "/carrito", "/tienda", "/precios", "/comunidad", "/calendario", "/pack-imperial",
-  "/manifiesto", "/contacto", "/sobre-nosotros", "/archivo", "/ensayos",
+  "/manifiesto", "/contacto", "/sobre-nosotros", "/biografias", "/archivo", "/ensayos",
   "/presente", "/efemerides", "/papeles-y-tratados", "/biblioteca", "/libreria",
   "/rutas", "/foro", "/legal", "/privacidad", "/cookies",
   "/recursos/7-historias-del-siglo-de-oro",

@@ -119,6 +119,7 @@ const responsiveArticleImage = (fileBase, widths, imageWidth, imageHeight) => {
 export const ARTICLES_ITEMS = [
 {
 slug: "alvaro-de-bazan-500-anos",
+additionalCategories: ["Picas en el mundo"],
 category: "Grandes figuras del Imperio",
 title: "Álvaro de Bazán: 500 años del almirante que nunca perdió una batalla",
 seoTitle: "Álvaro de Bazán: V centenario del almirante español",

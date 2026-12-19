@@ -8,7 +8,7 @@ export default function ArticleCard({ article, headingLevel = "h3", searchText }
     <article
       class="article-card"
       data-paper-card={searchText !== undefined ? "" : undefined}
-      data-category={searchText !== undefined ? article.category.toLowerCase() : undefined}
+      data-category={searchText !== undefined ? [article.category, ...(article.additionalCategories ?? [])].map(c => c.toLowerCase()).join("|") : undefined}
       data-search={searchText}
     >
       <Surface

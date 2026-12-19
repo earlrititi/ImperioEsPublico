@@ -477,19 +477,20 @@ const structuredData = [articleSchema(article), breadcrumbs([
       width: min(44vw, 12rem);
     }
   }
-  .biography-page{background:#e8dfcb;color:#302b23;font-family:Georgia,"Times New Roman",serif}
+  .biography-page{background:linear-gradient(to top,#000 0%,#fff 24%);color:#000;font-family:Georgia,"Times New Roman",serif}
+  .biography-page .article-page__metadata,.biography-page .article-page__metadata a,.biography-page .article-page__breadcrumbs a{color:#000}
   .biography-page .article-page__dots{display:none}
-  .biography-page .article-page__content{width:min(calc(100% - 24px),860px);padding:clamp(20px,5vw,64px);box-sizing:border-box;background:radial-gradient(ellipse at center,#f6efdf 15%,#e9dfc9 100%);box-shadow:0 4px 24px #483b2926}
-  .biography-page .article-page__header{text-align:center;border-top:1px solid #827762;padding-top:24px;margin-bottom:32px}
-  .biography-page .article-page__category{color:#665b49;letter-spacing:.18em;font-family:inherit}
-  .biography-page .article-page__header h1{color:#302b23;font-family:inherit;font-weight:400;text-transform:uppercase;letter-spacing:.035em;font-size:clamp(1.7rem,4vw,3rem);line-height:1.25}
-  .biography-page .article-page__lead,.biography-page .article-page__breadcrumbs,.biography-page .article-page__figure figcaption{color:#51493c}
+  .biography-page .article-page__content{width:min(calc(100% - 24px),860px);padding:clamp(20px,5vw,64px);box-sizing:border-box;background:#fff;box-shadow:0 4px 24px #00000018}
+  .biography-page .article-page__header{text-align:center;border-top:1px solid #000;padding-top:24px;margin-bottom:32px}
+  .biography-page .article-page__category{color:#000;letter-spacing:.18em;font-family:inherit}
+  .biography-page .article-page__header h1{color:#000;font-family:inherit;font-weight:400;text-transform:uppercase;letter-spacing:.035em;font-size:clamp(1.7rem,4vw,3rem);line-height:1.25}
+  .biography-page .article-page__lead,.biography-page .article-page__breadcrumbs,.biography-page .article-page__figure figcaption{color:#000}
   .biography-page .article-page__metadata,.biography-page .article-page__figure figcaption{justify-content:center}
   .biography-page .article-page__media{background:transparent;max-width:260px;margin:auto}
   .biography-page .article-page__copy{padding-top:2rem}
-  .biography-page :global(.article-body){color:#302b23;font-family:Georgia,"Times New Roman",serif;font-size:1.1rem;line-height:1.7;text-align:justify}
+  .biography-page :global(.article-body){color:#000;font-family:Georgia,"Times New Roman",serif;font-size:1.1rem;line-height:1.7;text-align:justify}
   .biography-page :global(.article-body p:first-of-type::first-letter){float:left;font-size:3.5em;line-height:.85;margin:.08em .12em 0 0}
-  .biography-page :global(.article-body h2),.biography-page :global(.article-body h3),.biography-page :global(.article-body .article-body__legacy-heading){color:#302b23;font-family:inherit;text-align:center}
-  .biography-page :global(.article-body a),.biography-page .article-page__related a{color:#70412c}
-  .biography-page .article-page__related h2{color:#302b23}
+  .biography-page :global(.article-body h2),.biography-page :global(.article-body h3),.biography-page :global(.article-body .article-body__legacy-heading){color:#000;font-family:inherit;text-align:center}
+  .biography-page :global(.article-body a),.biography-page .article-page__related a{color:#000}
+  .biography-page .article-page__related h2{color:#000}
 </style>

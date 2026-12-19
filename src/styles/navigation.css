@@ -241,3 +241,17 @@ body:has(.papers-page, .storefront, .contact-page, .article-page, .member-surfac
 @media (prefers-reduced-motion:reduce) {
   #main-nav { transition:none; }
 }
+
+/* Salmantina for navigation section labels only. */
+@font-face {
+  font-family: "Salmantina Reconstruida";
+  src: url("/fonts/salmantina-medium.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+}
+#main-nav .main-nav__link,
+#mobile-menu .side-bar__link {
+  font-family: "Salmantina Reconstruida", var(--font-body);
+  font-weight: 500;
+}

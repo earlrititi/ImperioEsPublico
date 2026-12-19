@@ -139,7 +139,7 @@ export const ARTICLES_ITEMS = [
     "el-imperio-donde-nunca-se-pone-el-sol"
   ],
   "href": withBase("/papeles-y-tratados/las-meninas-velazquez-corte-felipe-iv"),
-  "imageSrc": withBase("/images/articulos/las-meninas.jpg")
+  ...responsiveArticleImage("las-meninas", [640, 1024], 1024, 1178)
 },
 
   {

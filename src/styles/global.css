@@ -1,37 +1,6 @@
 @import "tailwindcss";
 @import "tw-animate-css";
-
-@font-face {
-  font-family: "Ibarra Real Nova";
-  src: url("/fonts/ibarra-real-nova-latin.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 400 700;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Inter";
-  src: url("/fonts/inter-latin.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 300 700;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Cormorant Garamond";
-  src: url("/fonts/cormorant-garamond-latin.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 500 700;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "FS Rosa Black";
-  src: url("/fonts/fs-rosa-black.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-}
+@import "./fonts.css";
 
 :root {
   color-scheme: light;
@@ -77,10 +46,6 @@
   --space-12: calc(var(--space-unit) * 12);
   --space-16: calc(var(--space-unit) * 16);
   --radius: calc(var(--space-unit) * 2.5);
-  --font-rosa-black: "FS Rosa Black", "Inter", "Segoe UI", sans-serif;
-  --font-display: "Inter", "Segoe UI", sans-serif;
-  --font-body: "Inter", "Segoe UI", sans-serif;
-  --font-serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
   --services-title-primary-size: clamp(3.05rem, 15vw, 5.4rem);
   --services-title-secondary-size: clamp(2rem, 9.8vw, 3.15rem);
   --services-title-offset-y: 0rem;
@@ -320,8 +285,8 @@ a {
 }
 
 p {
-  font-family: var(--font-serif);
-  font-weight: 600;
+  font-family: var(--font-body);
+  font-weight: 400;
   line-height: 1.6;
   color: var(--ink-soft);
 }

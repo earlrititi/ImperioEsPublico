@@ -345,9 +345,9 @@ const structuredData = [articleSchema(article), breadcrumbs([
   .article-page__header h1 {
     margin: 0;
     color: #fff;
-    font-size: clamp(2.5rem, 7vw, 5.8rem);
+    font-size: clamp(2.2rem, 5vw, 3.5rem);
     font-weight: 700;
-    line-height: 0.96;
+    line-height: 1.08;
     letter-spacing: 0;
     overflow-wrap: anywhere;
   }
@@ -356,6 +356,8 @@ const structuredData = [articleSchema(article), breadcrumbs([
     max-width: 44rem;
     margin: 1.5rem 0 0;
     color: rgb(255 255 255 / 0.82);
+    font-family: var(--font-body);
+    font-weight: 500;
     font-size: clamp(1.08rem, 2vw, 1.35rem);
     line-height: 1.55;
   }
@@ -368,11 +370,16 @@ const structuredData = [articleSchema(article), breadcrumbs([
 
   :global(.article-body) {
     color: #fff;
-    font-size: clamp(1.08rem, 1.8vw, 1.3rem);
+    font-family: var(--font-body);
+    font-weight: 400;
+    font-size: clamp(1.06rem, 1.45vw, 1.25rem);
     line-height: 1.72;
   }
 
   :global(.article-body p) {
+    font-family: var(--font-body);
+    font-weight: 400;
+    line-height: inherit;
     margin: 0 0 1.5em;
     color: #fff;
   }
@@ -380,7 +387,8 @@ const structuredData = [articleSchema(article), breadcrumbs([
   :global(.article-body h2) {
     margin: 2.4em 0 0.8em;
     color: #fff;
-    font-size: clamp(1.75rem, 4vw, 2.7rem);
+    font-family: var(--font-serif);
+    font-size: clamp(1.55rem, 3vw, 2rem);
     line-height: 1.08;
     letter-spacing: 0;
   }
@@ -389,7 +397,8 @@ const structuredData = [articleSchema(article), breadcrumbs([
   :global(.article-body .article-body__legacy-heading) {
     margin: 2em 0 0.7em;
     color: #fff;
-    font-size: clamp(1.3rem, 2.8vw, 1.8rem);
+    font-family: var(--font-serif);
+    font-size: clamp(1.25rem, 2.4vw, 1.6rem);
     line-height: 1.18;
   }
 
@@ -461,7 +470,7 @@ const structuredData = [articleSchema(article), breadcrumbs([
     .article-page {
       padding-top: 3rem;
     }
-    .article-page__header h1 { font-size:3rem; line-height:1.08; }
+    .article-page__header h1 { font-size:clamp(2rem, 5.5vw, 3rem); line-height:1.12; }
     .article-page__figure { width:calc(100% - 2rem); max-width:640px; margin-inline:auto; }
     .article-page__media img:not(.article-page__brand-symbol) { max-height:360px; object-fit:contain; }
     .article-page__paywall-actions .btn { flex:1 1 12rem; }
@@ -477,20 +486,20 @@ const structuredData = [articleSchema(article), breadcrumbs([
       width: min(44vw, 12rem);
     }
   }
-  .biography-page{background:linear-gradient(to top,var(--color-black-papers) 0%,var(--color-white-off) 24%);color:var(--color-black-papers);font-family:Georgia,"Times New Roman",serif}
+  .biography-page{background:linear-gradient(to top,var(--color-black-papers) 0%,var(--color-white-off) 24%);color:var(--color-black-papers);font-family:var(--font-body)}
   .biography-page .article-page__metadata,.biography-page .article-page__metadata a,.biography-page .article-page__breadcrumbs a{color:var(--color-black-papers)}
   .biography-page .article-page__dots{display:none}
   .biography-page .article-page__content{width:min(calc(100% - 24px),860px);padding:clamp(20px,5vw,64px);box-sizing:border-box;background:var(--color-white-off);box-shadow:0 4px 24px rgb(11 12 12 / 10%)}
   .biography-page .article-page__header{text-align:center;border-top:2px solid var(--color-red-spanish);padding-top:24px;margin-bottom:32px}
   .biography-page .article-page__category{color:var(--color-red-deep);letter-spacing:.18em;font-family:inherit}
-  .biography-page .article-page__header h1{color:var(--color-black-papers);font-family:inherit;font-weight:400;text-transform:uppercase;letter-spacing:.035em;font-size:clamp(1.7rem,4vw,3rem);line-height:1.25}
+  .biography-page .article-page__header h1{color:var(--color-black-papers);font-family:var(--font-serif);font-weight:600;text-transform:uppercase;letter-spacing:.035em;font-size:clamp(1.7rem,4vw,3rem);line-height:1.25}
   .biography-page .article-page__lead,.biography-page .article-page__breadcrumbs,.biography-page .article-page__figure figcaption{color:var(--color-black-papers)}
   .biography-page .article-page__metadata,.biography-page .article-page__figure figcaption{justify-content:center}
   .biography-page .article-page__media{background:transparent;max-width:260px;margin:auto}
   .biography-page .article-page__copy{padding-top:2rem}
-  .biography-page :global(.article-body){color:var(--color-black-papers);font-family:Georgia,"Times New Roman",serif;font-size:1.1rem;line-height:1.7;text-align:justify}
-  .biography-page :global(.article-body p:first-of-type::first-letter){color:var(--color-red-spanish);float:left;font-size:3.5em;line-height:.85;margin:.08em .12em 0 0}
-  .biography-page :global(.article-body h2),.biography-page :global(.article-body h3),.biography-page :global(.article-body .article-body__legacy-heading){color:var(--color-black-papers);font-family:inherit;text-align:center}
+  .biography-page :global(.article-body){color:var(--color-black-papers);font-family:var(--font-body);font-size:clamp(1.06rem,1.45vw,1.25rem);line-height:1.72;text-align:start}
+  .biography-page :global(.article-body p:first-of-type::first-letter){color:var(--color-red-spanish);font-family:var(--font-serif);float:left;font-size:3.5em;line-height:.85;margin:.08em .12em 0 0}
+  .biography-page :global(.article-body h2),.biography-page :global(.article-body h3),.biography-page :global(.article-body .article-body__legacy-heading){color:var(--color-black-papers);font-family:var(--font-serif);text-align:center}
   .biography-page :global(.article-body a),.biography-page .article-page__related a{color:var(--color-red-deep)}
   .biography-page :global(.article-body p),.biography-page :global(.article-body li),.biography-page :global(.article-body blockquote){color:var(--color-black-papers)}
   .biography-page :global(.article-body a:hover),.biography-page .article-page__breadcrumbs a:hover{color:var(--color-red-spanish)}

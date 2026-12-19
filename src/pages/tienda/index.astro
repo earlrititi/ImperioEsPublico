@@ -830,9 +830,7 @@ import { ZoomIn as ZoomInNodes } from "lucide";
     border: 1px solid #d4cec2;
     color: #1d1a17;
     background: #eeebe4;
-    --font-body: "Ibarra Real Nova", Georgia, serif;
-    --font-serif: var(--font-body);
-    font-family: var(--font-body);
+    font-family: var(--font-serif);
   }
   .calendar-product__gallery {
     display: grid;
@@ -1014,7 +1012,7 @@ import { ZoomIn as ZoomInNodes } from "lucide";
     padding: 7.5cqw 7cqw;
     overflow: hidden;
     color: #17130f;
-    font-family: Georgia, "Times New Roman", serif;
+    font-family: var(--font-serif);
     font-size: calc(6.25cqw * var(--annotation-copy-scale, 1));
     font-weight: 600;
     line-height: 1.03;
@@ -1420,12 +1418,12 @@ import { ZoomIn as ZoomInNodes } from "lucide";
     .shirt-story__annotation:is(:hover, :focus-visible) { transform: none; }
     .shirt-story__annotation-inner { display: none; }
     .shirt-story__annotation { background: transparent; box-shadow: none; border: 0; cursor: pointer; }
-    .shirt-story__annotation::after { content: "+"; position: absolute; inset: 50% auto auto 50%; transform: translate(-50%, -50%); display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #4b1013; color: white; border: 1px solid #f2e7d3; font: 700 20px/1 Georgia, serif; }
+    .shirt-story__annotation::after { content: "+"; position: absolute; inset: 50% auto auto 50%; transform: translate(-50%, -50%); display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #4b1013; color: white; border: 1px solid #f2e7d3; font: 700 20px/1 var(--font-serif); }
   }
   :global(.story-reader) { box-sizing: border-box; width: min(92vw, 36rem); max-height: 85dvh; padding: 0; border: 2px solid #4b1013; border-radius: 8px; background: #f2e7d3; color: #17130f; overflow: auto; }
   :global(.story-reader::backdrop) { background: rgb(0 0 0 / 65%); }
   :global(.story-reader-shell) { padding: 1.5rem; }
   :global(.story-reader-close) { display: block; margin-left: auto; min-width: 44px; min-height: 44px; font-size: 1.75rem; color: #4b1013; background: transparent; border: 0; cursor: pointer; }
-  :global(.story-reader h2) { font: 700 1.4rem/1.2 Georgia, serif; color: #4b1013; margin: 0 0 1rem; overflow-wrap: anywhere; }
-  :global(.story-reader-copy p) { font: 400 1rem/1.6 Georgia, serif; white-space: pre-line; overflow-wrap: anywhere; margin: 0 0 1rem; }
+  :global(.story-reader h2) { font: 700 1.4rem/1.2 var(--font-serif); color: #4b1013; margin: 0 0 1rem; overflow-wrap: anywhere; }
+  :global(.story-reader-copy p) { font: 400 1rem/1.6 var(--font-body); white-space: pre-line; overflow-wrap: anywhere; margin: 0 0 1rem; }
 </style>

@@ -64,7 +64,7 @@
   margin: 6px 0 9px; font-family: var(--font-serif); font-weight: 600; line-height: 1.02;
   font-size: clamp(3.55rem, 5.9vw, 5.75rem); letter-spacing: -.045em; color: #f9f2e7;
 }
-.forum-masthead h1 em { font-family: Georgia, var(--font-serif); font-size: .86em; font-weight: 400; }
+.forum-masthead h1 em { font-family: var(--font-serif); font-size: .86em; font-weight: 400; }
 .forum-masthead p { max-width: 525px; font-size: .95rem; line-height: 1.62; color: #d3ccc5; }
 .forum-masthead.is-compact .forum-masthead-inner { min-height: 134px; padding-block: 24px; }
 .forum-masthead.is-compact h1 { font-size: 3.5rem; margin-bottom: 0; }

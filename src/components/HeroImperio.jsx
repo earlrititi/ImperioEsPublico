@@ -360,7 +360,7 @@ export default function HeroImperio() {
           display:block;
           flex:0 0 auto;
           color:#111;
-          font:700 2rem/1 Georgia, serif;
+          font:700 2rem/1 var(--font-serif);
           opacity:0;
           transition:opacity 0.35s ease;
         }

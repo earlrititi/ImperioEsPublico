@@ -28,7 +28,7 @@ const reviewDate = (value?: string) => {
       <h2 id="google-reviews-title">Nuestra comunidad</h2>
       <a class="google-reviews__source" href={profileUrl} target="_blank" rel="noopener noreferrer">Ver en Google<span class="google-reviews__sr-only"> (se abre en otra pestaña)</span></a>
     </header>
-    <div id="google-reviews-row" class="google-reviews__viewport" tabindex="0" role="region" aria-label="Reseñas de clientes. Desplázate horizontalmente para leerlas.">
+    <div id="google-reviews-row" class="google-reviews__viewport" role="region" aria-label="Reseñas de clientes">
       <ul class="google-reviews__group">
         {reviews.map((review) => {
           const date = reviewDate(review.publishedAt);
@@ -105,12 +105,12 @@ const reviewDate = (value?: string) => {
       card.dataset.enhanced = "true";
       button.hidden = false;
       update();
-      card.addEventListener("pointerenter", (event) => {
+      button.addEventListener("pointerenter", (event) => {
         if (event.pointerType !== "mouse") return;
         hovered = true;
         update();
       }, options);
-      card.addEventListener("pointerleave", (event) => {
+      button.addEventListener("pointerleave", (event) => {
         if (event.pointerType !== "mouse") return;
         hovered = false;
         suppressHover = false;
@@ -154,39 +154,39 @@ const reviewDate = (value?: string) => {
   .google-reviews__header { max-width: 1440px; margin: 0 auto 1.5rem; padding: 0 clamp(1rem, 3vw, 2.5rem); display: flex; align-items: center; justify-content: space-between; gap: 1rem 2rem; flex-wrap: wrap; }
   h2 { margin: 0; font: 600 clamp(1.75rem, 3vw, 2.25rem)/1.15 var(--font-serif); letter-spacing: 0; }
   .google-reviews__source { display: inline-flex; align-items: center; min-height: 44px; font: 500 .875rem/1.4 var(--font-body); color: #fff; text-decoration: underline; text-underline-offset: .25em; }
-  .google-reviews__viewport { overflow-x: auto; overflow-y: hidden; padding: .25rem clamp(1rem, 3vw, 2.5rem) 1rem; scrollbar-width: thin; scrollbar-color: #ffffff55 transparent; overscroll-behavior-x: contain; scroll-behavior: auto; }
-  .google-reviews__group { display: flex; gap: 1rem; width: max-content; list-style: none; padding: 0; margin: 0; }
-  .google-review { position: relative; width: clamp(17rem, 28vw, 22rem); height: 24rem; min-width: 0; color: #f5f5f3; perspective: 1100px; }
+  .google-reviews__viewport { padding: .25rem clamp(1rem, 3vw, 2.5rem) 1rem; }
+  .google-reviews__group { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; width: 100%; max-width: 430px; list-style: none; padding: 0; margin: 0 auto; }
+  .google-review { position: relative; width: 100%; aspect-ratio: 1; min-width: 0; color: #f5f5f3; perspective: 1100px; }
   .google-review__rotator { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 650ms cubic-bezier(.22,.7,.25,1); }
   .google-review.is-flipped .google-review__rotator { transform: rotateY(180deg); }
-  .google-review__face { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 1.25rem; border: 1px solid #ffffff26; border-radius: 4px; background: #141616; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
-  .google-review--with-photo .google-review__face { padding-bottom: 4.5rem; }
+  .google-review__face { position: absolute; inset: 0; display: flex; flex-direction: column; padding: clamp(10px, 1.15vw, 16px); border: 1px solid #ffffff26; border-radius: 4px; background: #141616; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+  .google-review--with-photo .google-review__face { padding-bottom: 58px; }
   .google-review__back { margin: 0; transform: rotateY(180deg); }
   .google-review__photo-frame { flex: 1; min-height: 0; overflow: hidden; background: #0b0c0c; border-radius: 2px; }
   .google-review__photo-frame img { display: block; width: 100%; height: 100%; object-fit: contain; }
-  .google-review__back figcaption { margin-top: .65rem; color: #d3d4d4; font: 400 .875rem/1.45 var(--font-body); }
+  .google-review__back figcaption { margin-top: .4rem; color: #d3d4d4; font: 400 .75rem/1.35 var(--font-body); }
   .google-review__back figcaption strong { color: #fff; font-weight: 600; }
-  .google-review__flip { position: absolute; left: 1.25rem; right: 1.25rem; bottom: 1rem; z-index: 1; min-height: 44px; padding: .6rem 1rem; border: 1px solid #d4af3766; border-radius: 2px; background: #202019; color: #e4c66b; font: 500 .875rem/1.4 var(--font-body); cursor: pointer; }
+  .google-review__flip { position: absolute; left: 10px; right: 10px; bottom: 8px; z-index: 1; min-height: 44px; padding: .6rem 1rem; border: 1px solid #d4af3766; border-radius: 2px; background: #202019; color: #e4c66b; font: 500 .875rem/1.4 var(--font-body); cursor: pointer; }
   .google-review__flip[hidden], .google-review[data-enhanced] .google-review__photo-fallback { display: none; }
   .google-review__flip:hover, .google-review.is-selected .google-review__flip { background: #343023; border-color: #e4c66b; }
   .google-review__photo-fallback { margin-top: auto; padding-top: 1rem; color: #d8c783; font: 500 .875rem/1.4 var(--font-body); text-decoration: underline; text-underline-offset: .2em; }
-  .google-review__heading { display: flex; align-items: center; gap: .75rem; min-width: 0; }
-  .google-review__avatar { display: grid; place-items: center; flex: none; width: 2.5rem; height: 2.5rem; border: 1px solid #d4af3745; border-radius: 50%; background: #d4af3714; color: #e4c66b; font: 600 1rem/1 var(--font-body); }
+  .google-review__heading { display: flex; align-items: center; gap: .5rem; min-width: 0; }
+  .google-review__avatar { display: grid; place-items: center; flex: none; width: 2rem; height: 2rem; border: 1px solid #d4af3745; border-radius: 50%; background: #d4af3714; color: #e4c66b; font: 600 1rem/1 var(--font-body); }
   .google-review__attribution { min-width: 0; flex: 1; }
   .google-review__author { display: block; color: #fff; font: 600 .9375rem/1.4 var(--font-body); overflow-wrap: anywhere; text-decoration: none; }
   a.google-review__author:hover { text-decoration: underline; text-underline-offset: .15em; }
   time { display: block; margin-top: .2rem; color: #babebe; font: 400 .8125rem/1.4 var(--font-body); }
   .google-review__google { color: #fff; font: 600 1.25rem/1 var(--font-body); }
-  .google-review__stars { margin: 1rem 0 .65rem; color: var(--color-gold); font-size: 1.125rem; line-height: 1.2; letter-spacing: .12em; }
+  .google-review__stars { margin: .6rem 0 .45rem; color: var(--color-gold); font-size: 1.125rem; line-height: 1.2; letter-spacing: .12em; }
   .google-review__empty-stars { color: #b8a875; }
-  .google-review__text { margin: 0; min-height: 0; flex: 1; overflow-y: auto; overscroll-behavior-y: contain; scrollbar-width: thin; scrollbar-color: #ffffff55 transparent; color: #f5f5f3; font: 400 1rem/1.6 var(--font-body); }
+  .google-review__text { margin: 0; min-height: 0; flex: 1; overflow-y: auto; overscroll-behavior-y: auto; scrollbar-width: thin; scrollbar-color: #ffffff55 transparent; color: #f5f5f3; font: 400 .875rem/1.5 var(--font-body); }
   .google-review__text p { margin: 0; padding-right: .25rem; color: inherit; font: inherit; white-space: pre-line; overflow-wrap: anywhere; }
   .google-review__original { align-self: start; margin-top: auto; padding-top: 1rem; color: #d8c783; font: 500 .875rem/1.4 var(--font-body); text-decoration: underline; text-underline-offset: .2em; }
   :is(a, button, [tabindex]):focus-visible { outline: 2px solid #e4c66b; outline-offset: 4px; }
   .google-reviews__sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
   @media (max-width: 600px) {
     .google-reviews__header { gap: .75rem; }
-    .google-review { width: min(20rem, 84vw); }
+    .google-review { width: 100%; }
   }
   @media (prefers-reduced-motion: reduce) {
     .google-review__rotator, .google-review.is-flipped .google-review__rotator { transform: none; transition: none; transform-style: flat; }

@@ -259,10 +259,6 @@ export default function Services({ children = null }) {
       <section class="services-section home-section bg-white">
         <div class="home-shell">
           <div class="section-header services-section__header text-center fade-in-up">
-            <h2 class="services-title font-rosa-black text-center">
-              <span class="services-title__secondary block">DUE&Ntilde;OS DEL MAR</span>
-              <span class="services-title__primary block">SE&Ntilde;ORES DEL MUNDO</span>
-            </h2>
             <div class="services-army-swap">
               <div class="services-army-hitbox" aria-hidden="true"></div>
               <picture class="services-army-picture services-army-picture--default">

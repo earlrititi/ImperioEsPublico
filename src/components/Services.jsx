@@ -37,7 +37,7 @@ const SERVICE_CARD_MEDIA = {
   },
 };
 
-export default function Services({ children }) {
+export default function Services({ children = null }) {
   const [isManifestFormOpen, setIsManifestFormOpen] = useState(false);
   const [manifestFirstName, setManifestFirstName] = useState("");
   const [manifestEmail, setManifestEmail] = useState("");

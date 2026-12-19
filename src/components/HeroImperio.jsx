@@ -58,16 +58,23 @@ export default function HeroImperio() {
       );
     };
 
+    let scrollFrame = 0;
+    let heroVisible = true;
     const onScroll = () => {
-      if (!heroBackground) return;
-      const target = heroImage || heroBackground;
-      if (!document.body.classList.contains("preloader-done")) {
-        target.style.transform = "translateY(0)";
-        return;
-      }
-      const scrolled = window.pageYOffset;
-      target.style.transform = `translateY(${scrolled * 0.5}px)`;
+      if (!heroBackground || !heroVisible || reducedMotion || scrollFrame) return;
+      scrollFrame = window.requestAnimationFrame(() => {
+        scrollFrame = 0;
+        if (!heroVisible) return;
+        const target = heroImage || heroBackground;
+        const offset = document.body.classList.contains("preloader-done") ? Math.min(window.scrollY, heroSection?.offsetHeight || 0) * 0.5 : 0;
+        target.style.transform = `translate3d(0, ${offset}px, 0)`;
+      });
     };
+    const heroObserver = new IntersectionObserver(([entry]) => {
+      heroVisible = entry.isIntersecting;
+      if (heroVisible) onScroll();
+    });
+    if (heroSection) heroObserver.observe(heroSection);
 
     const setHeroImage = (src) => {
       if (!heroImage || !src) return;
@@ -112,6 +119,8 @@ export default function HeroImperio() {
     return () => {
       timers.forEach((timerId) => window.clearTimeout(timerId));
       resetEntranceSequence();
+      heroObserver.disconnect();
+      window.cancelAnimationFrame(scrollFrame);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("preloader:last-image", onLastImage);
       window.removeEventListener("preloader:done", onPreloaderDone);

@@ -251,9 +251,21 @@ body:has(.papers-page, .storefront, .contact-page, .article-page, .member-surfac
   font-weight: 500;
 }
 
-/* Enlarge the navigation lettering by 20% while retaining its original
-   desktop footprints: the wider glyphs replace part of the tracking. */
+/* Bold, expanded navigation lettering. Keep the labels independently
+   scalable so the hover marks and animated link containers stay intact. */
+#main-nav .main-nav__link,
+:is(.hero-nav__links-list, .hero-nav__overlay-list) .nav-link {
+  font-weight: 700;
+}
+.nav-label {
+  display: inline-block;
+  transform: scaleX(1.1);
+  transform-origin: center;
+  min-width: 0;
+}
+
 @media (min-width:1280px) {
+  .nav-label { margin-inline: 0.18em; }
   :is(.main-nav__links, .hero-nav__links-list, .hero-nav__overlay-list) > li:nth-child(1) { --nav-salmantina-tracking: 0.03765em; }
   :is(.main-nav__links, .hero-nav__links-list, .hero-nav__overlay-list) > li:nth-child(2) { --nav-salmantina-tracking: 0.03402em; }
   :is(.main-nav__links, .hero-nav__links-list, .hero-nav__overlay-list) > li:nth-child(3) { --nav-salmantina-tracking: 0.04665em; }
@@ -262,11 +274,11 @@ body:has(.papers-page, .storefront, .contact-page, .article-page, .member-surfac
   :is(.main-nav__links, .hero-nav__links-list, .hero-nav__overlay-list) > li:nth-child(6) { --nav-salmantina-tracking: 0.08086em; }
 
   #main-nav .main-nav__links .main-nav__link {
-    font-size: 16.8px;
+    font-size: 19.32px;
     letter-spacing: var(--nav-salmantina-tracking, 0em);
   }
   :is(.hero-nav__links-list, .hero-nav__overlay-list).nav-links-cluster .nav-link {
-    font-size: calc(var(--nav-desktop-font-size) * 1.2);
+    font-size: calc(var(--nav-desktop-font-size) * 1.38);
     --nav-hover-mark-size: clamp(0.65em, 0.583333em + 0.18vw, 0.833333em);
     letter-spacing: calc(clamp(0.020833em, 0.006667em + 0.035vw, 0.083333em) + var(--nav-salmantina-tracking, 0em));
   }
@@ -274,8 +286,12 @@ body:has(.papers-page, .storefront, .contact-page, .article-page, .member-surfac
 
 /* The hero grid uses the same ratio on smaller screens. */
 @media (min-width:769px) and (max-width:1279px) {
-  .hero-nav__links-list.nav-links-cluster .nav-link { font-size: 16.8px; }
+  .hero-nav__links-list.nav-links-cluster .nav-link { font-size: 19.32px; }
 }
 @media (max-width:768px) {
-  .hero-nav__links-list.nav-links-cluster .nav-link { font-size: 15.6px; }
+  .hero-nav__links-list.nav-links-cluster .nav-link { font-size: 17.94px; }
+}
+
+@media (max-width:1279px) {
+  .hero-nav__links-list .nav-label { max-width: 90.9%; text-align: center; }
 }

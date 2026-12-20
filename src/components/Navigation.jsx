@@ -22,7 +22,7 @@ export default function Navigation({ persistent = false, userEmail = null }) {
               {NAV_ITEMS.map((item) => (
                 <li key={`floating-${item.href}`}>
                   <span class="nav-link main-nav__link main-nav__link--ghost text-sm md:text-base font-medium uppercase tracking-wider">
-                    {item.label}
+                    <span class="nav-label">{item.label}</span>
                   </span>
                 </li>
               ))}
@@ -69,7 +69,7 @@ export default function Navigation({ persistent = false, userEmail = null }) {
                     rel={item.rel}
                     class="nav-link main-nav__link text-sm md:text-base font-medium uppercase tracking-wider transition-colors duration-300"
                   >
-                    {item.label}
+                    <span class="nav-label">{item.label}</span>
                   </a>
                 </li>
               ))}

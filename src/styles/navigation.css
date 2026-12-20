@@ -250,3 +250,17 @@ body:has(.papers-page, .storefront, .contact-page, .article-page, .member-surfac
   font-family: var(--font-salmantina);
   font-weight: 500;
 }
+
+/* Restore the larger lettering without bold or horizontal stretching. */
+@media (min-width:1280px) {
+  #main-nav .main-nav__links .main-nav__link { font-size: 19.32px; }
+  :is(.hero-nav__links-list, .hero-nav__overlay-list).nav-links-cluster .nav-link {
+    font-size: calc(var(--nav-desktop-font-size) * 1.38);
+  }
+}
+@media (min-width:769px) and (max-width:1279px) {
+  .hero-nav__links-list.nav-links-cluster .nav-link { font-size: 19.32px; }
+}
+@media (max-width:768px) {
+  .hero-nav__links-list.nav-links-cluster .nav-link { font-size: 17.94px; }
+}

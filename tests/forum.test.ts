@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { editorialTopics, forumCategories, searchForum } from "../src/config/forum";
-import { validateForumPost } from "../src/lib/forum";
+import { forumAccess, moderationChange, validateForumPost } from "../src/lib/forum";
 
 test("the read-only opening threads match the database migration", () => {
   const migration = readFileSync("supabase/migrations/067_community_forum.sql", "utf8");
@@ -34,4 +34,28 @@ test("posting enforces public signatures, editorial categories and text limits",
   post.set("signature", "Lector");
   post.set("body", " ");
   assert.ok(validateForumPost(post, true));
+});
+
+test("confirmed accounts get forum rights from the active plan only", () => {
+  const account = { id: crypto.randomUUID(), email_confirmed_at: new Date().toISOString() };
+  const maestre = { plan: "maestre_campo", status: "active" };
+  assert.equal(forumAccess(null), "guest");
+  assert.equal(forumAccess({ id: account.id }, maestre), "unconfirmed");
+  assert.equal(forumAccess(account), "piquero");
+  assert.equal(forumAccess(account, { ...maestre, status: "canceled" }), "piquero");
+  assert.equal(forumAccess(account, { ...maestre, plan: "arcabucero" }), "arcabucero");
+  assert.equal(forumAccess(account, maestre), "maestre");
+});
+
+test("only Maestre can moderate and reply actions are restricted", () => {
+  for (const role of ["unavailable", "guest", "unconfirmed", "piquero", "arcabucero"] as const) {
+    assert.equal(moderationChange(role, "hide", true), null);
+    assert.equal(moderationChange(role, "close", false), null);
+  }
+  assert.deepEqual(moderationChange("maestre", "pin", false), { pinned: true });
+  assert.deepEqual(moderationChange("maestre", "reopen", false), { closed: false });
+  assert.deepEqual(moderationChange("maestre", "restore", true), { hidden: false });
+  for (const key of ["close", "delete", "constructor", "__proto__"]) {
+    assert.equal(moderationChange("maestre", key, true), null);
+  }
 });

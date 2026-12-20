@@ -1,6 +1,7 @@
 import type { AstroCookies } from "astro";
 import { editorialTopics, forumCategory, type ForumReply, type ForumTopic } from "../config/forum";
 import { createSupabaseServerClient } from "./supabase/server";
+import { canAccessArcabucero, canAccessMaestreCampo, getSubscriptionByUserId } from "./subscriptions";
 import { consumeRateLimit } from "./rate-limit";
 
 type ForumContext = { cookies: AstroCookies; request: Request };
@@ -17,6 +18,63 @@ export async function forumUser(context: ForumContext) {
   }
 }
 
+type ForumUser = { id: string; email_confirmed_at?: string | null };
+export type ForumAccess = "guest" | "unconfirmed" | "piquero" | "arcabucero" | "maestre" | "unavailable";
+
+export function forumAccess(user: ForumUser | null, plan: { plan?: string; status?: string } = {}): ForumAccess {
+  if (!user) return "guest";
+  if (!user.email_confirmed_at) return "unconfirmed";
+  if (canAccessMaestreCampo(plan)) return "maestre";
+  if (canAccessArcabucero(plan)) return "arcabucero";
+  return "piquero";
+}
+
+export async function forumPermissions(user: ForumUser | null, checkQuota: boolean) {
+  let access = forumAccess(user);
+  let used = false;
+  let existingId: string | null = null;
+  if (user?.email_confirmed_at) {
+    try {
+      access = forumAccess(user, await getSubscriptionByUserId(user.id) ?? {});
+      if (access === "piquero" && checkQuota) {
+        const db = await fromDatabase();
+        const { data, error } = await db.from("forum_monthly_usage").select("topic_id").eq("user_id", user.id).maybeSingle();
+        if (error) throw error;
+        used = Boolean(data);
+        existingId = data?.topic_id ?? null;
+      }
+    } catch { access = "unavailable"; }
+  }
+  return { access, used, existingId };
+}
+
+export const moderationActions = {
+  pin: { pinned: true }, unpin: { pinned: false },
+  close: { closed: true }, reopen: { closed: false },
+  hide: { hidden: true }, restore: { hidden: false },
+} as const;
+
+export function moderationChange(access: ForumAccess, action: string, reply: boolean) {
+  if (access !== "maestre" || !Object.hasOwn(moderationActions, action)) return null;
+  if (reply && action !== "hide" && action !== "restore") return null;
+  return moderationActions[action as keyof typeof moderationActions];
+}
+
+export async function moderateForum(request: Request, values: URLSearchParams, user: ForumUser, access: ForumAccess, topic: ForumTopic) {
+  const replyId = values.get("reply");
+  const change = moderationChange(access, values.get("action") ?? "", replyId !== null);
+  if (!user.email_confirmed_at || !change || (replyId !== null ? !isForumId(replyId) : !topic.member_topic)) return 403;
+  if (!await consumeRateLimit({ request, endpoint: "forum_moderation", limit: 30, windowSeconds: 600 })) return 429;
+  const db = await fromDatabase();
+  const update = { ...change, moderated_by: user.id, moderated_at: new Date().toISOString() };
+  const query = replyId
+    ? db.from("forum_replies").update(update).eq("id", replyId).eq("topic_id", topic.id)
+    : db.from("forum_topics").update(update).eq("id", topic.id).not("user_id", "is", null);
+  const { data, error } = await query.select("id").maybeSingle();
+  if (error) throw error;
+  return data ? 200 : 404;
+}
+
 // PostgREST caps each response. Walk its ranges so older conversations remain
 // searchable and the category totals account for the complete forum.
 async function readPages<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>) {
@@ -30,25 +88,33 @@ async function readPages<T>(page: (from: number, to: number) => PromiseLike<{ da
   }
 }
 
-export async function loadForum() {
+export async function loadForum(moderating = false) {
   try {
     const db = await fromDatabase();
-    const topics = await readPages<ForumTopic>((from, to) => db.from("forum_topic_summaries")
-      .select("id,category_id,title,signature,pinned,created_at,last_activity,reply_count")
-      .order("last_activity", { ascending: false }).order("id").range(from, to));
+    const topics = await readPages<ForumTopic>((from, to) => {
+      let query = db.from("forum_topic_summaries")
+        .select("id,category_id,title,signature,pinned,created_at,last_activity,reply_count,closed,hidden,member_topic");
+      if (!moderating) query = query.eq("hidden", false);
+      return query.order("last_activity", { ascending: false }).order("id").range(from, to);
+    });
     return { topics, writable: true };
   } catch {
     return { topics: editorialTopics as ForumTopic[], writable: false };
   }
 }
 
-export async function loadConversation(id: string, writable: boolean) {
+export async function loadConversation(id: string, writable: boolean, moderating = false) {
   if (writable) {
     const db = await fromDatabase();
+    let openingQuery = db.from("forum_topics").select("body").eq("id", id);
+    if (!moderating) openingQuery = openingQuery.eq("hidden", false);
     const [opening, replies] = await Promise.all([
-      db.from("forum_topics").select("body").eq("id", id).single(),
-      readPages<ForumReply>((from, to) => db.from("forum_replies").select("id,signature,body,created_at")
-        .eq("topic_id", id).order("created_at").order("id").range(from, to)),
+      openingQuery.single(),
+      readPages<ForumReply>((from, to) => {
+        let query = db.from("forum_replies").select("id,signature,body,created_at,hidden").eq("topic_id", id);
+        if (!moderating) query = query.eq("hidden", false);
+        return query.order("created_at").order("id").range(from, to);
+      }),
     ]);
     if (opening.error) throw new Error("forum_read_failed");
     return { body: String(opening.data.body), replies };
@@ -62,7 +128,7 @@ export function validateForumPost(values: URLSearchParams, replying: boolean) {
   const body = field("body");
   const title = field("title");
   const category = forumCategory(field("category"));
-  if (!isForumId(field("submission"))) return "Vuelve a abrir el formulario para publicar.";
+  if (!isForumId(values.get("submission") ?? "")) return "Vuelve a abrir el formulario para publicar.";
   if (signature.length < 2 || signature.length > 40 || signature.includes("@") || /^redacci[oó]n$|^imperio espa[ñn]ol$/i.test(signature))
     return "Elige un nombre público de entre 2 y 40 caracteres, distinto del nombre de la redacción y de tu correo.";
   if (!replying && (!category || category.id === "normas")) return "Elige una categoría abierta a la comunidad.";
@@ -71,7 +137,11 @@ export function validateForumPost(values: URLSearchParams, replying: boolean) {
   return "";
 }
 
-export async function publishForumPost(request: Request, values: URLSearchParams, userId: string, topicId: string | null) {
+export async function publishForumPost(request: Request, values: URLSearchParams, user: ForumUser, topicId: string | null, access: ForumAccess) {
+  if (!user.email_confirmed_at || !["piquero", "arcabucero", "maestre"].includes(access)) {
+    return { error: "No puedes publicar este mensaje.", status: 403 };
+  }
+  const userId = user.id;
   const error = validateForumPost(values, Boolean(topicId));
   if (error) return { error, status: 422 };
   const db = await fromDatabase();
@@ -84,9 +154,13 @@ export async function publishForumPost(request: Request, values: URLSearchParams
   const table = topicId ? "forum_replies" : "forum_topics";
   const result = topicId
     ? await db.from(table).insert({ ...common, topic_id: topicId })
-    : await db.from(table).insert({ ...common, category_id: values.get("category"), title: values.get("title")!.trim() });
+    : await db.from(table).insert({ ...common, piquero: access === "piquero", category_id: values.get("category"), title: values.get("title")!.trim() });
   if (result.error) {
+    if (result.error.code === "P0001") return { error: "El tema ya no admite respuestas.", status: 409 };
     if (result.error.code !== "23505") throw new Error("forum_write_failed");
+    if (result.error.message.includes("forum_piquero_user_month")) {
+      return { error: "Ya has abierto tu tema de este mes. Puedes seguir comentando.", status: 409 };
+    }
     // A resubmitted form may already have succeeded. Confirm ownership and
     // destination before treating a duplicate UUID as that same submission.
     let existing = db.from(table).select("id").eq("id", common.id).eq("user_id", userId);

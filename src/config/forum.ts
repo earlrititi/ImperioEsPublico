@@ -17,12 +17,16 @@ export interface ForumTopic {
   title: string;
   signature: string;
   pinned: boolean;
+  closed?: boolean;
+  hidden?: boolean;
+  member_topic?: boolean;
   created_at: string;
   last_activity: string;
   reply_count: number;
 }
 
 export interface ForumReply {
+  hidden?: boolean;
   id: string;
   signature: string;
   body: string;

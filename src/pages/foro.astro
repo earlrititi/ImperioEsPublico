@@ -6,23 +6,26 @@ import Interior from "../components/forum/ForumInterior.astro";
 import { forumCategory, topicUrl } from "../config/forum";
 import { BRAND } from "../config/brand";
 import { SITE } from "../config/site";
-import { forumUser, isForumId, loadConversation, loadForum, publishForumPost } from "../lib/forum";
+import { forumPermissions, moderateForum, forumUser, isForumId, loadConversation, loadForum, publishForumPost } from "../lib/forum";
 import { privateAuthHeaders } from "../lib/auth-forms";
-import { canAccessArcabucero, canAccessMaestreCampo, getSubscriptionByUserId } from "../lib/subscriptions";
 import "../styles/forum.css";
 
 privateAuthHeaders(Astro.response.headers);
 const params = Astro.url.searchParams;
 const creating = params.get("nuevo") === "1";
-const activity = params.get("actividad") === "1";
+const moderating = params.get("moderacion") === "1";
+const activity = params.get("actividad") === "1" || moderating;
 const interior = creating || activity || ["tema", "q", "categoria"].some(key => params.has(key));
-const [{ topics, writable }, user] = await Promise.all([loadForum(), forumUser(Astro)]);
+const user = await forumUser(Astro);
+const { access, used, existingId } = await forumPermissions(user, creating || !params.has("tema"));
+if (moderating && (access !== "maestre" || creating)) return new Response("Acceso restringido.", { status: 403 });
+const { topics, writable } = await loadForum(moderating);
 const topic = !creating && params.has("tema") ? topics.find(item => item.id === params.get("tema")) : undefined;
 let problem = "";
 let form = new URLSearchParams();
 let conversation: Awaited<ReturnType<typeof loadConversation>> | null = null;
 if (topic) {
-  try { conversation = await loadConversation(topic.id, writable); }
+  try { conversation = await loadConversation(topic.id, writable, moderating); }
   catch { problem = "No se ha podido cargar la conversación. Vuelve a intentarlo en unos instantes."; Astro.response.status = 503; }
 } else if (!creating && params.has("tema")) {
   const unavailable = !writable && isForumId(params.get("tema")!);
@@ -32,24 +35,15 @@ if (topic) {
   Astro.response.status = 404;
 }
 const returnUrl = encodeURIComponent(Astro.url.pathname + Astro.url.search);
-let canPublish = false;
-let planUnavailable = false;
-if (user && writable && (creating || topic)) {
-  try {
-    const subscription = await getSubscriptionByUserId(user.id);
-    canPublish = creating ? canAccessMaestreCampo(subscription ?? {}) : canAccessArcabucero(subscription ?? {});
-  } catch {
-    planUnavailable = true;
-  }
-}
 if (Astro.request.method === "POST") {
   const request = Astro.request;
   if (request.headers.get("origin") !== Astro.url.origin) return new Response("Origen no válido.", { status: 403 });
   if (!creating && !topic) return new Response("Tema no encontrado.", { status: 404 });
   if (!writable) { problem = "La publicación está temporalmente desactivada."; Astro.response.status = 503; }
   else if (!user) return Astro.redirect(`/login?next=${returnUrl}`, 303);
-  else if (planUnavailable) { Astro.response.status = 503; }
-  else if (!canPublish) { Astro.response.status = 403; }
+  else if (access === "unavailable") { Astro.response.status = 503; }
+  else if (access === "unconfirmed") { Astro.response.status = 403; }
+  else if (creating && used) { Astro.response.status = 409; }
   else if (!request.headers.get("content-type")?.startsWith("application/x-www-form-urlencoded")) return new Response("Formato no válido.", { status: 415 });
   else {
     try {
@@ -57,7 +51,13 @@ if (Astro.request.method === "POST") {
       const body = await request.text();
       if (body.length > 65536) return new Response("Mensaje demasiado largo.", { status: 413 });
       form = new URLSearchParams(body);
-      const result = await publishForumPost(request, form, user.id, topic?.id ?? null);
+      if (moderating && topic) {
+        const status = await moderateForum(request, form, user, access, topic);
+        if (status !== 200) return new Response("No se pudo aplicar la moderación.", { status });
+        return Astro.redirect(topicUrl(topic.id) + "&moderacion=1", 303);
+      }
+      if (topic?.closed || topic?.hidden) return new Response("Tema cerrado.", { status: 409 });
+      const result = await publishForumPost(request, form, user, topic?.id ?? null, access);
       if (result.id) return Astro.redirect(topicUrl(result.id) + (topic ? `#respuesta-${form.get("submission")}` : ""), 303);
       problem = result.error ?? "No se pudo publicar.";
       Astro.response.status = result.status ?? 400;
@@ -107,7 +107,14 @@ const pageTitle = topic?.title ?? (creating ? "Nuevo tema" : activity ? "Activid
         </form>
       </div></div>
       <div class="forum-wrap forum-content">
-        {interior ? <Interior topics={topics} writable={writable} signedIn={Boolean(user)} canPublish={canPublish} planUnavailable={planUnavailable} conversation={conversation} problem={problem} form={form} /> : <Dashboard topics={topics} writable={writable} />}
+        {access === "maestre" && writable && <nav class="forum-modbar" aria-label="Moderación">
+          <strong>{moderating ? "Modo moderación" : "Maestre de Campo"}</strong>
+          {moderating && topic && <a href="/foro?moderacion=1">Todos los temas</a>}
+          <a href={moderating ? "/foro" : (topic ? topicUrl(topic.id) + "&moderacion=1" : "/foro?moderacion=1")}>
+            {moderating ? "Salir de moderación" : "Activar modo moderación"}
+          </a>
+        </nav>}
+        {interior ? <Interior moderating={moderating} used={used} topics={topics} writable={writable} access={access} existingId={existingId} conversation={conversation} problem={problem} form={form} /> : <Dashboard existingId={existingId} topics={topics} writable={writable} />}
       </div>
     </main>
     <footer class="forum-footer"><div class="forum-wrap forum-footer-inner">

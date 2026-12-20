@@ -1,18 +1,20 @@
 ---
 import { categoryUrl, forumCategories, forumCategory, forumDate, searchForum, topicUrl, type ForumReply, type ForumTopic } from "../../config/forum";
+import type { ForumAccess } from "../../lib/forum";
 import Icon from "./ForumIcon.astro";
 
 interface Props {
   topics: ForumTopic[];
   writable: boolean;
-  signedIn: boolean;
-  canPublish: boolean;
-  planUnavailable: boolean;
+  access: ForumAccess;
+  moderating: boolean;
+  used: boolean;
+  existingId: string | null;
   conversation: { body: string; replies: ForumReply[] } | null;
   problem: string;
   form: URLSearchParams;
 }
-const { topics, writable, signedIn, canPublish, planUnavailable, conversation, problem, form } = Astro.props;
+const { topics, writable, access, moderating, used, existingId, conversation, problem, form } = Astro.props;
 const params = Astro.url.searchParams;
 const creating = params.get("nuevo") === "1";
 const detail = !creating && params.has("tema");
@@ -25,7 +27,7 @@ const missing = detail ? !topic : !creating && params.has("categoria") && !categ
 const title = creating ? "Nuevo tema" : missing ? (problem ? "Tema no disponible" : "Contenido no encontrado") : detail ? topic!.title
   : searching ? "Resultados de búsqueda" : category?.title ?? "Actividad reciente";
 const nextUrl = encodeURIComponent(Astro.url.pathname + Astro.url.search);
-const postForm = creating || (detail && topic && conversation);
+const postForm = !moderating && (creating || (detail && topic && conversation));
 const submission = form.get("submission") || crypto.randomUUID();
 ---
 <div class="forum-interior">
@@ -33,7 +35,7 @@ const submission = form.get("submission") || crypto.randomUUID();
   <section class="forum-panel forum-interior-panel">
     {topic && <a class="forum-category-label" href={categoryUrl(topic.category_id)}>{forumCategory(topic.category_id)?.title}</a>}
     <div class="forum-section-title"><h2>{title}</h2>
-      {category && !creating && category.id !== "normas" && <a class="forum-primary" href={`/foro?nuevo=1&categoria=${category.id}`}><Icon name="plus" size={16}/>Nuevo tema</a>}
+      {category && !moderating && !creating && category.id !== "normas" && <a class="forum-primary" href={existingId ? topicUrl(existingId) : `/foro?nuevo=1&categoria=${category.id}`}><Icon name={existingId ? "message" : "plus"} size={16}/>{existingId ? "Mi tema" : "Nuevo tema"}</a>}
     </div>
     {problem && <p class="forum-error" role="alert">{problem}</p>}
     {missing && !problem && <p>Este contenido no está disponible. Puedes volver al índice para explorar las categorías.</p>}
@@ -41,20 +43,29 @@ const submission = form.get("submission") || crypto.randomUUID();
       <div class="forum-byline"><Icon name="feather" size={16}/><strong>{topic.signature}</strong><time datetime={topic.created_at}>{forumDate(topic.created_at)}</time></div>
       <div class="forum-post-body">{conversation.body.split(/\r?\n\s*\n/).map(paragraph => <p>{paragraph}</p>)}</div>
       <a class="forum-text-link" href="/contacto">Avisar a la redacción sobre este tema</a>
+      {moderating && topic.member_topic && <form method="post" class="forum-controls">
+        <button name="action" value={topic.pinned ? "unpin" : "pin"}>{topic.pinned ? "Desfijar tema" : "Fijar tema"}</button>
+        <button name="action" value={topic.closed ? "reopen" : "close"}>{topic.closed ? "Reabrir tema" : "Cerrar tema"}</button>
+        <button name="action" value={topic.hidden ? "restore" : "hide"}>{topic.hidden ? "Restaurar tema oculto" : "Ocultar tema"}</button>
+      </form>}
       <section class="forum-replies" id="respuestas">
         <h3>Respuestas <span>{conversation.replies.length}</span></h3>
         {conversation.replies.length ? conversation.replies.map(reply => <article id={`respuesta-${reply.id}`}>
           <div class="forum-byline"><Icon name="user" size={16}/><strong>{reply.signature}</strong><time datetime={reply.created_at}>{forumDate(reply.created_at)}</time></div>
           <p>{reply.body}</p>
+          {moderating && <form method="post" class="forum-controls">
+            <input type="hidden" name="reply" value={reply.id}/>
+            <button name="action" value={reply.hidden ? "restore" : "hide"}>{reply.hidden ? "Restaurar respuesta oculta" : "Ocultar respuesta"}</button>
+          </form>}
         </article>) : <p>Aún no hay respuestas a este tema.</p>}
       </section>
     </>}
     {!creating && !detail && !missing && <>
       {category && <p>{category.description}</p>}
       {searching && <p aria-live="polite">{query ? `${list.length} ${list.length === 1 ? "resultado" : "resultados"} para «${query}».` : "Escribe un título, una categoría o una firma en el buscador."}</p>}
-      {list.length ? <div class="forum-topic-list">{list.map(item => <a href={topicUrl(item.id)}>
+      {list.length ? <div class="forum-topic-list">{list.map(item => <a href={topicUrl(item.id) + (moderating ? "&moderacion=1" : "")}>
         <span class="forum-category-icon"><Icon name={item.pinned ? "pin" : "messages"} size={20}/></span>
-        <div><strong>{item.title}</strong><small>{forumCategory(item.category_id)?.title} · {item.signature} · {forumDate(item.last_activity)}</small></div>
+        <div><strong>{item.hidden && "Oculto · "}{item.closed && "Cerrado · "}{item.title}</strong><small>{forumCategory(item.category_id)?.title} · {item.signature} · {forumDate(item.last_activity)}</small></div>
         <span class="forum-reply-count" aria-label={`${item.reply_count} respuestas`}><Icon name="message" size={16}/>{item.reply_count}</span>
         <Icon name="next" size={16}/>
       </a>)}</div> : (!searching || query) && <p class="forum-empty">{searching ? "Prueba con otro término o explora las categorías desde el índice." : "Aún no hay temas en esta categoría."}</p>}
@@ -62,11 +73,17 @@ const submission = form.get("submission") || crypto.randomUUID();
     {postForm && <div class="forum-compose">
       {detail && <h3>Responder al tema</h3>}
       {!writable ? <p class="forum-info">El foro está en modo de lectura. Puedes consultar los temas iniciales mientras se habilita la participación.</p>
-        : !signedIn ? <div class="forum-join"><p>Para {creating ? "abrir un tema" : "responder"}, accede con tu cuenta de Imperio Español.</p>
-          <a class="forum-primary" href={`/login?next=${nextUrl}`}>Iniciar sesión</a><a class="forum-text-link" href={`/registro?next=${nextUrl}`}>Crear cuenta</a></div>
-        : planUnavailable ? <p class="forum-info">No hemos podido comprobar tu suscripción. Inténtalo de nuevo en unos minutos.</p>
-        : !canPublish ? <div class="forum-join"><p>{creating ? "Maestre de Campo permite abrir temas en el foro." : "Arcabucero y Maestre de Campo permiten responder en el foro."}</p><a class="forum-text-link" href="/suscribirse">Consultar planes</a></div>
+        : topic?.closed ? <p class="forum-info">Este tema está cerrado y ya no admite respuestas.</p>
+        : access === "guest" ? <div class="forum-join"><p>Con tu cuenta gratuita Piquero y el correo confirmado puedes comentar y abrir un tema al mes.</p>
+          <a class="forum-primary" href={`/login?next=${nextUrl}`}>Iniciar sesión</a><a class="forum-text-link" href={`/registro?next=${nextUrl}`}>Crear cuenta Piquero</a></div>
+        : access === "unconfirmed" ? <div class="forum-join"><p>Confirma tu correo para participar en el foro.</p>
+          <a class="forum-text-link" href="/confirmar-correo">Reenviar confirmación</a></div>
+        : access === "unavailable" ? <p class="forum-info">No hemos podido comprobar tu suscripción. Inténtalo de nuevo en unos minutos.</p>
+        : creating && used ? <div class="forum-join"><p>Ya has abierto tu tema de este mes. Puedes seguir comentando y abrir otro el día 1 del próximo mes, a las 00:00 (hora peninsular española).</p>
+          {existingId && <a class="forum-primary" href={topicUrl(existingId)}>Ver mi tema</a>}
+          <a class="forum-text-link" href="/suscribirse#arcabucero">Abrir temas sin límite con Arcabucero</a></div>
         : <form method="post" class="forum-write-form">
+          {creating && access === "piquero" && <p>Piquero incluye un tema por mes natural. Los comentarios no consumen tu tema mensual.</p>}
           <input type="hidden" name="submission" value={submission}/>
           {creating && <>
             <label>Categoría<select name="category" required>

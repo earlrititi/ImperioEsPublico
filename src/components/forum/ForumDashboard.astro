@@ -3,8 +3,8 @@ import Icon from "./ForumIcon.astro";
 import { categoryUrl, forumCategories, forumCategory, forumGroups, topicUrl, type ForumTopic } from "../../config/forum";
 import { ARTICLES_ITEMS } from "../../config/home";
 
-interface Props { topics: ForumTopic[]; writable: boolean }
-const { topics, writable } = Astro.props;
+interface Props { existingId: string | null; topics: ForumTopic[]; writable: boolean }
+const { topics, writable, existingId } = Astro.props;
 const featured = topics.filter(topic => topic.pinned);
 const announcements = topics.filter(topic => topic.category_id === "normas" || topic.category_id === "bienvenida").filter(topic => topic.signature === "Redacción").slice(0, 3);
 const artwork: Record<string, string> = { historia: "comercio-indias", archivo: "cartagena-indias-1741", lecturas: "tratado-tordesillas" };
@@ -25,7 +25,7 @@ const reading = ARTICLES_ITEMS.find(article => article.slug === "rocroi-1643-mit
 </section>}
 <div class="forum-columns">
   <section class="forum-categories" aria-labelledby="categorias">
-    <div class="forum-section-title"><h2 id="categorias">Categorías del foro</h2><a class="forum-primary" href="/foro?nuevo=1"><Icon name="plus" size={16}/>Nuevo tema</a></div>
+    <div class="forum-section-title"><h2 id="categorias">Categorías del foro</h2><a class="forum-primary" href={existingId ? topicUrl(existingId) : "/foro?nuevo=1"}><Icon name={existingId ? "message" : "plus"} size={16}/>{existingId ? "Mi tema" : "Nuevo tema"}</a></div>
     {forumGroups.map(group => <details class="forum-group forum-panel" open>
       <summary><Icon name={group === "Comunidad" ? "messages" : "landmark"} size={19}/><h3>{group}</h3><Icon name="down" size={16}/></summary>
       <div class="forum-category-list">{forumCategories.filter(category => category.group === group).map(category => {

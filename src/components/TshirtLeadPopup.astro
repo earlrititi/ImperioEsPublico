@@ -6,6 +6,14 @@ const reserving = reservationMode();
 const excluded = /^\/(?:imperio-espanol(?:\/|$)|login|registro|recuperar-contrasena|confirmar-correo|cuenta(?:\/|$)|checkout|newsletter(?:\/|$)|suscribirse(?:\/|$)|tienda(?:\/|$)|carrito(?:\/|$)|recursos(?:\/|$)|links(?:\/|$)|legal(?:\/|$)|pack-imperial(?:\/|$)|reservas(?:\/|$)|reserva(?:\/|$)|compra(?:\/|$)|gracias(?:\/|$)|admin(?:\/|$))/;
 const calendarActive = Date.now() < Date.parse("2027-01-01T00:00:00+01:00");
 const packActive = calendarActive && packImperialActive() && !reserving;
+const forumActive = Astro.url.pathname === "/";
+const promotions = [
+  ...(packActive ? [["pack", "Pack Imperial"]] : []),
+  ...(forumActive && packActive ? [["forum", "Foro del Imperio"]] : []),
+  ["shirt", "Camiseta"],
+  ...(forumActive && !packActive ? [["forum", "Foro del Imperio"]] : []),
+  ...(calendarActive ? [["calendar", "Calendario"]] : []),
+];
 const enabled = !blackFridayActive() && !excluded.test(Astro.url.pathname) && !/^\/calendario(?:[-/]|$)/.test(Astro.url.pathname) && !/^\/(?:pedidos|comunicaciones)(?:\/|$)/.test(Astro.url.pathname) && Astro.url.pathname.replace(/\/$/, "") !== "/instagram";
 ---
 
@@ -53,8 +61,27 @@ const enabled = !blackFridayActive() && !excluded.test(Astro.url.pathname) && !/
           <div class="tshirt-lead__actions"><a class="btn btn-primary tshirt-lead__submit tshirt-lead__submit--reserve" href="/calendario" data-calendar-promo>RESERVA</a></div>
           <p class="tshirt-lead__fineprint">Preventa hasta el 31 de diciembre.</p>
         </div>
-        <div class="promo-tabs" aria-label="Productos" data-active={packActive ? "pack" : "shirt"} data-three={packActive ? "true" : undefined}>{packActive && <button type="button" data-promo-tab="pack" aria-label="Pack Imperial" aria-pressed="true"></button>}<button type="button" data-promo-tab="shirt" aria-label="Camiseta" aria-pressed={!packActive}></button><button type="button" data-promo-tab="calendar" aria-label="Calendario" aria-pressed="false"></button><span class="promo-indicator"></span></div>
       </>}
+      {forumActive && <>
+        <div class="tshirt-lead__media" data-product="forum" data-inactive inert aria-hidden="true">
+          <picture><source type="image/avif" srcset="/images/card-1-768.avif"/>
+            <img src="/images/card-1.webp" alt="Piquero de los Tercios" width="600" height="800" loading="lazy" decoding="async"/>
+          </picture>
+        </div>
+        <div class="tshirt-lead__content" data-product="forum" data-inactive inert aria-hidden="true">
+          <span class="tshirt-lead__eyebrow">Piquero · Cuenta gratuita</span>
+          <h2 id="forum-lead-title">Foro del Imperio</h2>
+          <p id="forum-lead-copy">¿Qué episodio de nuestra historia te gustaría debatir? Confirma tu correo para comentar y abrir un tema al mes.</p>
+          <div class="tshirt-lead__actions">
+            <a class="btn btn-primary tshirt-lead__submit tshirt-lead__submit--reserve" href="/foro" data-forum-promo>Entrar al foro</a>
+          </div>
+          <p class="tshirt-lead__fineprint"><a href="/registro?next=%2Fforo" data-forum-promo>Crear mi cuenta Piquero gratis</a></p>
+        </div>
+      </>}
+      {promotions.length > 1 && <div class="promo-tabs" role="group" aria-label="Destacados" style={`--count:${promotions.length}`}>
+        {promotions.map(([id, label], index) => <button type="button" data-promo-tab={id} aria-label={label} aria-pressed={index === 0}></button>)}
+        <span class="promo-indicator"></span>
+      </div>}
     </section>
   </div>
 )}
@@ -91,7 +118,13 @@ const enabled = !blackFridayActive() && !excluded.test(Astro.url.pathname) && !/
   .tshirt-lead__dialog:has(.promo-tabs){background:linear-gradient(to right,#ece9e3 var(--promo-media-width,42.5%),var(--color-white-off) var(--promo-media-width,42.5%))}
   @media(max-width:680px){.tshirt-lead__dialog:has(.promo-tabs){background:var(--color-white-off)}.tshirt-lead__dialog:has(.promo-tabs) .tshirt-lead__media[data-product]:not([data-product="shirt"]){width:100%;bottom:auto;background:#ece9e3}.tshirt-lead__dialog:has(.promo-tabs) .tshirt-lead__content[data-product]:not([data-product="shirt"]){left:0;top:var(--promo-media-height,min(190px,26dvh))}}
   @media(prefers-reduced-motion:reduce){.tshirt-lead__dialog:has(.promo-tabs) [data-product]{transition:none}}
-  .tshirt-lead__dialog:has(.promo-tabs) .tshirt-lead__content::before{display:none}.promo-tabs{position:absolute;top:0;left:0;right:0;height:4px;display:flex;z-index:3;background:rgb(212 175 55 / 20%)}.promo-tabs button{width:50%;height:20px;transform:translateY(-8px);border:0;background:transparent;cursor:pointer}.promo-indicator{position:absolute;top:0;left:0;width:50%;height:4px;background:var(--color-gold);pointer-events:none;transition:transform 300ms ease}.promo-tabs[data-three] button,.promo-tabs[data-three] .promo-indicator{width:33.333333%}.promo-tabs[data-three][data-active="shirt"] .promo-indicator{transform:translateX(100%)}.promo-tabs[data-active="calendar"] .promo-indicator{transform:translateX(100%)}.promo-tabs[data-three][data-active="calendar"] .promo-indicator{transform:translateX(200%)}@media(max-width:680px){.promo-tabs{left:0;right:0}}@media(prefers-reduced-motion:reduce){.promo-indicator{transition:none}}
+  .tshirt-lead__dialog:has(.promo-tabs) .tshirt-lead__content::before{display:none}.promo-tabs{position:absolute;top:0;left:0;right:0;height:4px;display:flex;z-index:3;background:rgb(212 175 55 / 20%)}
+  .promo-tabs button{flex:1;padding:0;height:20px;transform:translateY(-8px);border:0;background:transparent;cursor:pointer}
+  .promo-indicator{position:absolute;top:0;left:0;width:calc(100% / var(--count));height:4px;background:var(--color-gold);pointer-events:none;transition:transform 300ms ease;transform:translateX(calc(100% * var(--position,0)))}
+  .tshirt-lead__media[data-product="forum"]{padding:0}
+  .tshirt-lead__media[data-product="forum"] img{width:100%;height:100%;object-fit:cover;object-position:center 25%}
+  @media(max-width:680px){.tshirt-lead__media[data-product="forum"] img{inset:0;object-position:center 23%}}
+  @media(max-width:680px){.promo-tabs{left:0;right:0}}@media(prefers-reduced-motion:reduce){.promo-indicator{transition:none}}
   .calendar-promo{display:flex;align-items:center;gap:14px;margin-top:16px;padding:12px;border:1px solid var(--color-gold);color:inherit;text-decoration:none}.calendar-promo img{width:64px;height:80px;object-fit:contain}.calendar-promo span{display:grid;gap:4px}.calendar-promo small{font-size:12px}.calendar-promo b{color:var(--color-red-deep);font-size:14px}
   .tshirt-lead__fineprint{margin:14px 0 0;font-size:12px}
   .tshirt-lead__fineprint a{text-decoration:underline}
@@ -121,7 +154,7 @@ const enabled = !blackFridayActive() && !excluded.test(Astro.url.pathname) && !/
     const legacyStorageKey = 'imperio:arcabucero-offer:v1';
     const closeButtons = root.querySelectorAll('[data-tshirt-close]');
     const tabs = root.querySelector<HTMLElement>('.promo-tabs');
-    const products = tabs ? Array.from(tabs.querySelectorAll<HTMLElement>('[data-promo-tab]')).map(el=>el.dataset.promoTab!) : ['shirt']; const durations: Record<string, number> = { pack: 4500, shirt: 2300, calendar: 3000 }; let product = products[0];
+    const products = tabs ? Array.from(tabs.querySelectorAll<HTMLElement>('[data-promo-tab]')).map(el=>el.dataset.promoTab!) : ['shirt']; const durations: Record<string, number> = { pack: 4500, forum: 5500, shirt: 2300, calendar: 3000 }; let product = products[0];
     let rotation: number | undefined;
     const showProduct = (next: string) => {
       product = next;
@@ -132,9 +165,10 @@ const enabled = !blackFridayActive() && !excluded.test(Astro.url.pathname) && !/
         el.setAttribute('aria-hidden', String(inactive));
       });
       const dialog = root.querySelector('.tshirt-lead__dialog');
-      dialog?.setAttribute('aria-labelledby', next === 'pack' ? 'pack-lead-title' : next === 'calendar' ? 'calendar-lead-title' : 'tshirt-lead-title');
-      dialog?.setAttribute('aria-describedby', next === 'pack' ? 'pack-lead-copy' : next === 'calendar' ? 'calendar-lead-copy' : 'tshirt-lead-copy');
-      if (tabs) tabs.dataset.active = next;
+      const prefix = next === 'shirt' ? 'tshirt' : next;
+      dialog?.setAttribute('aria-labelledby', prefix + '-lead-title');
+      dialog?.setAttribute('aria-describedby', prefix + '-lead-copy');
+      tabs?.style.setProperty('--position', String(products.indexOf(next)));
       root.querySelectorAll<HTMLElement>('[data-promo-tab]').forEach(el => el.setAttribute('aria-pressed', String(el.dataset.promoTab === next)));
     };
     const stopRotation = () => { if (rotation !== undefined) window.clearTimeout(rotation); rotation = undefined; };
@@ -183,6 +217,7 @@ const enabled = !blackFridayActive() && !excluded.test(Astro.url.pathname) && !/
       if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
     });
+    root.querySelectorAll('[data-forum-promo]').forEach(link => link.addEventListener('click', () => persist('forum')));
     root.querySelector('[data-pack-promo]')?.addEventListener('click', () => persist('pack'));
     root.querySelector('[data-calendar-promo]')?.addEventListener('click', () => persist('calendar'));
     root.querySelector('[data-tshirt-reserve]')?.addEventListener('click', () => persist('reservation'));

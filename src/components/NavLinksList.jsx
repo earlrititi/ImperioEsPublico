@@ -12,7 +12,7 @@ export default function NavLinksList({
       {items.map((item, index) => (
         <li key={`${itemKeyPrefix}${item.href ?? item.label ?? index}`}>
           {ghost ? (
-            <span class={`nav-link ${linkClassName}`.trim()}><span class="nav-label">{item.label}</span></span>
+            <span class={`nav-link ${linkClassName}`.trim()}>{item.label}</span>
           ) : (
             <a
               href={item.href}
@@ -20,7 +20,7 @@ export default function NavLinksList({
               rel={item.rel}
               class={`nav-link ${linkClassName}`.trim()}
             >
-              <span class="nav-label">{item.label}</span>
+              {item.label}
             </a>
           )}
         </li>

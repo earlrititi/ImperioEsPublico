@@ -539,9 +539,9 @@ export default function Navigation({ persistent = false, userEmail = null }) {
           position: relative;
           display: inline-block;
           color: #fff;
-          font-family: var(--font-rosa-black);
+          font-family: var(--font-salmantina);
           font-size: clamp(2rem, 4.167vw, 3.833rem);
-          font-weight: 900;
+          font-weight: 500;
           line-height: 0.88;
           letter-spacing: 0;
           white-space: nowrap;

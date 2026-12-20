@@ -1,5 +1,13 @@
 @font-face {
   font-family: "Salmantina Reconstruida";
+  src: url("/fonts/salmantina-medium.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Salmantina Reconstruida";
   src: url("/fonts/salmantina-bold.woff2") format("woff2");
   font-style: normal;
   font-weight: 700;
@@ -31,6 +39,7 @@
 }
 
 :root {
+  --font-salmantina: "Salmantina Reconstruida", var(--font-body);
   --font-rosa-black: "FS Rosa Black", "Inter", "Segoe UI", sans-serif;
   --font-display: "Inter", "Segoe UI", sans-serif;
   --font-body: "Inter", "Segoe UI", sans-serif;

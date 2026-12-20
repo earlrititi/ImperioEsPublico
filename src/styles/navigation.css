@@ -98,7 +98,7 @@ body:has(.papers-page, .storefront, .contact-page, .article-page, .member-surfac
   min-height: 44px;
   padding: 0;
   color: var(--nav-item-ink, var(--nav-ink));
-  font: 500 16px/1.2 var(--font-body);
+  font: 500 16px/1.2 var(--font-salmantina);
   letter-spacing: 0;
   white-space: nowrap;
   text-transform: uppercase;
@@ -242,16 +242,11 @@ body:has(.papers-page, .storefront, .contact-page, .article-page, .member-surfac
   #main-nav { transition:none; }
 }
 
-/* Salmantina for navigation section labels only. */
-@font-face {
-  font-family: "Salmantina Reconstruida";
-  src: url("/fonts/salmantina-medium.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-}
+/* Shared typography for the fixed, animated hero and mobile navigation labels. */
 #main-nav .main-nav__link,
-#mobile-menu .side-bar__link {
-  font-family: "Salmantina Reconstruida", var(--font-body);
+#mobile-menu .side-bar__link,
+.hero-nav__links-list .nav-link,
+.hero-nav__overlay-list .nav-link {
+  font-family: var(--font-salmantina);
   font-weight: 500;
 }

@@ -250,3 +250,22 @@ body:has(.papers-page, .storefront, .contact-page, .article-page, .member-surfac
   font-family: var(--font-salmantina);
   font-weight: 500;
 }
+
+/* Match the original Inter label widths without changing the responsive font
+   sizes, list gaps, hover marks or the hero-to-fixed navbar geometry.
+   Compensation is the measured advance-width difference per character. */
+@media (min-width:1280px) {
+  :is(.main-nav__links, .hero-nav__links-list, .hero-nav__overlay-list) > li:nth-child(1) { --nav-salmantina-tracking: 0.13975em; }
+  :is(.main-nav__links, .hero-nav__links-list, .hero-nav__overlay-list) > li:nth-child(2) { --nav-salmantina-tracking: 0.14608em; }
+  :is(.main-nav__links, .hero-nav__links-list, .hero-nav__overlay-list) > li:nth-child(3) { --nav-salmantina-tracking: 0.14740em; }
+  :is(.main-nav__links, .hero-nav__links-list, .hero-nav__overlay-list) > li:nth-child(4) { --nav-salmantina-tracking: 0.13540em; }
+  :is(.main-nav__links, .hero-nav__links-list, .hero-nav__overlay-list) > li:nth-child(5) { --nav-salmantina-tracking: 0.16238em; }
+  :is(.main-nav__links, .hero-nav__links-list, .hero-nav__overlay-list) > li:nth-child(6) { --nav-salmantina-tracking: 0.19768em; }
+
+  #main-nav .main-nav__links .main-nav__link {
+    letter-spacing: var(--nav-salmantina-tracking, 0em);
+  }
+  :is(.hero-nav__links-list, .hero-nav__overlay-list).nav-links-cluster .nav-link {
+    letter-spacing: calc(var(--nav-desktop-letter-spacing) + var(--nav-salmantina-tracking, 0em));
+  }
+}

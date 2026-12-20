@@ -121,6 +121,7 @@ export const PRELOADER_SEQUENCE_IMAGES = [
     compactMobileSrc: compactMobilePreloaderSource("preload_archivo_phone", "webp"),
     compactMobileAvifSrc: compactMobilePreloaderSource("preload_archivo_phone", "avif"),
     alt: "Cargando archivo",
+    trimSideBorders: true,
     width: 1920,
     height: 1080,
     scaleEnd: "0.976",

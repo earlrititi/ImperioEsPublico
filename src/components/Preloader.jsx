@@ -265,6 +265,7 @@ export default function Preloader() {
                 class={[
                   "preloader-img",
                   "preloader-sequence-img",
+                  image.trimSideBorders && "preloader-img--trim-sides",
                   image.shrinkTrigger && "preloader-img--shrink-trigger",
                   "absolute",
                   "opacity-0",
@@ -383,6 +384,17 @@ export default function Preloader() {
           backface-visibility: hidden;
           transition: opacity var(--fade-duration, 120ms) var(--ease-soft);
           z-index: 1;
+        }
+
+        /* El archivo de escritorio tiene una franja blanca incrustada a cada lado.
+           Recortamos un 1.1% por lateral sin cambiar el encuadre de la secuencia. */
+        @media (min-width: 769px) {
+          .preloader-img--trim-sides {
+            left: -1.125%;
+            width: 102.25%;
+            max-width: none;
+            clip-path: inset(0 1.1%);
+          }
         }
 
         /* La ultima imagen de la secuencia es la puente: encoge para dejar paso a la 6. */
